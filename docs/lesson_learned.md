@@ -810,8 +810,10 @@ busiest crop had 58 pieces with a median of 11 m, which gave it away.
 
 ### A login node is too small for a dataset build
 
-A Snellius login node gives each user 4 CPUs and about 4 GB (`cpu.max` and
-`memory.high` in `/sys/fs/cgroup/user.slice/user-<uid>.slice/`). The German
-build with 8 workers was throttled and then killed after about 150 of 400
-tiles, with only a `BrokenProcessPool` error. As a rome job with 32 cores it
-took 4 minutes. Run anything with workers as a CPU job.
+A Snellius login node gives each user 4 CPUs and 8 GB of memory. Above 4 GB
+the node slows the user down, and above 8 GB it kills the process (`cpu.max`,
+`memory.high` and `memory.max` in
+`/sys/fs/cgroup/user.slice/user-<uid>.slice/`). The German build with 8
+workers, about 1 GB each, was slowed and then killed after about a third of
+the 400 tiles, with only a `BrokenProcessPool` error. As a rome job with 32
+cores it took 4 minutes. Run anything with workers as a CPU job.

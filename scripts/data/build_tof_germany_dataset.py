@@ -542,7 +542,7 @@ def main() -> None:
         limit_tiles=None,  # None = every tile; a number converts the first n
         # One tile per worker process, about 1 GB each. 32 is the CPU job of
         # slurm/snellius_build_tof_germany_dataset.sh; a login node allows 4
-        # CPUs and about 4 GB per user, too little for the whole build.
+        # CPUs and 8 GB per user (slowed above 4 GB), too little for the build.
         n_workers=32,
         overlay_every=20,  # an overlay of one crop of every 20th tile
     )

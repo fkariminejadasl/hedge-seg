@@ -34,7 +34,7 @@ The block size only sets the val fraction. 5 km is much larger than a 250 m crop
 
 ### German farmland (tof_germany)
 
-A test set from outside the Netherlands, never trained on. Results in `docs/status.md`.
+A test set from outside the Netherlands, never trained on. Results in `docs/status.md`. How to rebuild it and run inference, with times and sizes: the `tof_germany` notes in `docs/experiments_log.md`.
 
 - The trees outside forests (TOF) dataset of Lucas et al. 2026 (`docs/literature.md`): four German farm regions, BB, NRW_N, NRW_S and SH, 100 tiles of 1 km each. Summer orthophotos of 2021 to 2023 at 20 cm, with polygons in four classes: forest, patch, linear and tree. Linear holds the hedgerows and tree lines. Woody growth under 3 m is not labelled.
 - `scripts/data/build_tof_germany_dataset.py` resamples each tile to 25 cm and cuts 16 crops of 250 m, the crop of pdok_dataset3, so 6,400 crops. The labels are the centre lines of the Linear class. 4,319 crops have at least one.

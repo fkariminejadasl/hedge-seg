@@ -7,8 +7,9 @@
 
 # Builds the German TOF crops and centre line labels with
 # scripts/data/build_tof_germany_dataset.py. A CPU job, because a login node
-# allows each user 4 CPUs and about 4 GB, and the build was killed there after
-# 140 of 400 tiles. Set n_workers in the script cfg to --cpus-per-task.
+# allows each user 4 CPUs and 8 GB (slowed above 4 GB), and the build was
+# killed there after about a third of the 400 tiles. Set n_workers in the
+# script cfg to --cpus-per-task.
 # A rome core comes with 1.75 GB, so 32 cores give 56 GB, about 1 GB per
 # worker with room to spare.
 #

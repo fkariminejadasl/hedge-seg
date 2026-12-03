@@ -39,10 +39,12 @@ forgotten:
   `pos_030003`; `pdok_dataset2` lacks `pos_004997` and runs to `pos_005000`.
   The tree row dataset has 26,900 train crops, not 26,902, because the
   first build named the two missing crops (`exps/probe_dataset_stem_mismatch.py`).
+
 - **A failed request can also return an image.** In the cluster copy,
   `pos_001893` is one solid blue colour, and every cluster run trained on it, 1
   of 26,902 crops. It is the only one (`exps/probe_failed_downloads.py`). The
   laptop copy is a real photo from an earlier download.
+
 - **The cluster `lidar_patches.npy` has no patch for `pos_030002` and
   `pos_030003`.** The laptop file has, since it was rebuilt on 2026-11-09. For
   exp 6 the two crops were moved out of the cluster's
@@ -50,6 +52,7 @@ forgotten:
   2026-09-29 they were moved back for exps 7 to 9, which have no lidar, so the
   split is 26,902 again, exactly exp 2's. A lidar run on the cluster needs the
   laptop file copied over first.
+
 - `pdok_dataset3` was downloaded from `Actueel_ortho25`, which is not a fixed
   layer: it serves the newest flight, the 2025 photos today, and will become
   2026 later. The builder now asks for `2025_ortho25`. **Even that does not
@@ -57,6 +60,7 @@ forgotten:
   fresh `2025_ortho25` download by 5.6 to 13 mean pixel value, against 21 to
   41 for `2024_ortho25` (`exps/probe_image_label_dates.py`). So a rebuild gets
   the same photos, not the same files. Keep the images.
+
 - The split depends on `pdok_dataset2/labels`, through `avoid_label_dirs`, so
   a converter run needs all 5,000 of them. With them it gives train 26,902 /
   val 3,098 (`exps/probe_split_reproduces.py`). `pdok_dataset3_tree_polylines`
@@ -64,15 +68,49 @@ forgotten:
   (`/home/fatemeh/Downloads/hedge/cluster_val_stems.txt`), which pins the
   same split. That file lists the cluster val folder, made with
   `ssh me "ls /projects/prjs1025/data/hedge/pdok_dataset3_polylines/polylines/val" > /home/fatemeh/Downloads/hedge/cluster_val_stems.txt`.
-- `tof_germany`: download the four zips with
-  `Z=https://zenodo.org/api/records/17468859/files` and
-  `curl -L -o <region>.zip $Z/<region>.zip/content`, and check the md5
-  sums: BB `cf89b76f2f9d699861e637d2d3f5f645`, NRW_N
-  `56a2db616543fed97a1efe9b9419850b`, NRW_S `3b91cb73d6c79c12f36bb06364989402`,
-  SH `4e68945f545d51bac0506f48c5c5e5ea`. Band 4 of every tile is near infrared,
-  although NRW_N calls it alpha and NRW_S calls all bands gray; the builder
-  reads bands 1 to 3, which are red, green and blue everywhere. BB stores
-  `classvalue` as text. The zips hold no split lists.
+
+- `tof_germany`, in five steps, about 1.5 hours plus queue time. It takes 81 GB
+  with everything kept, 49 GB when the zips are deleted after unzipping.
+  Inference and scoring need only `images/`, `polylines/` and `crops.csv`,
+  11 GB.
+
+  1. Download the four zips, 33.8 GB, about 25 minutes with the four in
+     parallel: `Z=https://zenodo.org/api/records/17468859/files` and
+     `curl -L -o <region>.zip $Z/<region>.zip/content`. Check the md5 sums:
+     BB `cf89b76f2f9d699861e637d2d3f5f645`, NRW_N
+     `56a2db616543fed97a1efe9b9419850b`, NRW_S
+     `3b91cb73d6c79c12f36bb06364989402`, SH
+     `4e68945f545d51bac0506f48c5c5e5ea`.
+  1. Unzip into `tof_germany/raw/`: 38 GB, 424 files, about 17 minutes.
+  1. Build with `sbatch slurm/snellius_build_tof_germany_dataset.sh`: 4
+     minutes on 32 rome cores, about 1 GB per worker. It writes 11 GB in
+     12,800 files.
+  1. Infer. In `scripts/train_detr_unet_polyline.py` set `mode="infer"`,
+     `image_dir=DATA_ROOT / "tof_germany/images"`,
+     `infer_polyline_dir=DATA_ROOT / "tof_germany/polylines/all"` and
+     `infer_out_dir=DATA_ROOT / "tof_germany/inference"`. Keep
+     `infer_score_thresh=0.05`, and pick `infer_ckpt`, `10/10.pt` or
+     `9/9.pt`. The checkpoints sit in cluster `~/exps/hedge`, not in the
+     project space, and in its laptop mirror. Submit a copy of
+     `slurm/snellius_detr_unet_polyline.sh` with `--time=01:00:00` and its
+     own `-o` line. Restore the cfg only once the log shows the run has
+     started. A run takes about 2.5 minutes on one A100 and writes 6,400
+     predictions and 6,400 label links, 89 MB for exp 10 and 34 MB for
+     exp 9.
+  1. Score with `exps/probe_tof_germany.py`, 34 minutes on one CPU, which a
+     login node can do. `exps/probe_tof_germany_figures.py` takes seconds.
+     `exps/probe_tof_centre_lines.py` takes 3 minutes and needs `raw/`.
+
+  Without the cluster: run the builder with `python`, with `n_workers` set
+  so the workers fit in memory, about 1 GB each. Infer by running the
+  training script with the same cfg on a machine with a GPU.
+  `hedge_seg/paths.py` finds the data and run folders on either machine.
+
+  Band 4 of every tile is near infrared, although NRW_N calls it alpha and
+  NRW_S calls all bands gray; the builder reads bands 1 to 3, which are red,
+  green and blue everywhere. BB stores `classvalue` as text. The zips hold no
+  split lists.
+
 - The lidar patch file has to be built on the laptop, because the 16 GB of AHN4
   rasters are only there. It is keyed by stem, so one file serves any dataset
   and any split. Copy the `.npy` and its `_stems.json` to the cluster together.
@@ -176,10 +214,9 @@ bbox 3900/903.
   (hedgerows and tree lines); 4,319 crops have one, 6.55 pieces each on
   average. Built by job 29622254 (rome, 3:51). No training.
 
-  Inference at t=0.05 on all 6,400 crops, gpu_a100, git f0e63a8 plus the
-  inference cfg (mode, image_dir, infer_ckpt, infer_polyline_dir,
-  infer_out_dir; set for the jobs and restored after): exp 10 `10.pt`, job
-  29623721, 2:23; exp 9 `9.pt`, job 29623762, 2:04. Logs
+  Inference at t=0.05 on all 6,400 crops, gpu_a100, git f0e63a8 with the
+  inference cfg of the `tof_germany` rebuild notes above: exp 10 `10.pt`,
+  job 29623721, 2:23; exp 9 `9.pt`, job 29623762, 2:04. Logs in cluster
   `~/exps/hedge/detr_unet_polyline/infer_tof_{10_29623721,9_29623762}.out`.
 
   10 m, crops with a line, each run at t=0.90 and at its best t
