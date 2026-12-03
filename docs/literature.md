@@ -59,7 +59,10 @@ These refernce are the DETR-like model, which from BEV images they get the vecto
 
 PDOK aerial images (only Netherlands)
 
-- [download data](https://www.beeldmateriaal.nl/dataroom)
+- [download data](https://www.beeldmateriaal.nl/dataroom). Two flights a
+  year. The 25 cm photos, which our crops use (layer `2025_ortho25`), come
+  from the leaf-on summer flight. The 7.5 cm photos come from the leaf-off
+  flight. The page gives no months.
 - [viewer](https://app.pdok.nl/viewer)
 - QGIS: WMTS https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0?request=GetCapabilities&service=wmts
 
@@ -84,7 +87,19 @@ For the Netherlands, two main sources of high-resolution remote sensing data are
 
 #### Others
 
-- [Mapping and classification of trees outside forests](https://www.sciencedirect.com/science/article/pii/S2666017226001483): 9,000 unique 1024×1024 RGB aerial crops at 20 cm/pixel from 4 regions × 100 tiles = 400 original image tiles. Classes: forest, patch, linear (hedgerow + treelines), tree. Each original tile is 5000×5000 pixels, covering 1 km × 1 km; training tiles are cut into non-overlapping 1024×1024 crops. H/V flips are saved on disk, giving 27,000 training samples from the 9,000 crops. 96M-parameter FT-UNetFormer model. Reference labels were automatically generated from nDSM/NDVI and manually refined.
+- [Mapping and classification of trees outside forests](https://www.sciencedirect.com/science/article/pii/S2666017226001483)
+  (Lucas et al., Science of Remote Sensing 14, 2026, arXiv 2510.25239). Four
+  German farm regions (BB, NRW north and south, SH), 100 tiles each. A tile is
+  a 1 km x 1 km orthophoto, 5000 x 5000 px at 20 cm, flown in summer (14 June
+  to 11 August, 2021 to 2023, their Table 1). Classes: forest, patch, linear
+  (hedgerows and tree lines), tree. Labels were made from nDSM and NDVI and
+  refined by hand; woody growth under 3 m is not labelled.
+  Training uses 90 tiles per region, each padded to 5 x 5 crops of 1024 px:
+  9,000 crops, 27,000 with flipped copies saved on disk. Val and test are 5
+  tiles per region each. Their FT-UNetFormer (96 M parameters) reaches pixel
+  F1 0.872 on the linear class. Data: Zenodo record 17468859, CC BY 4.0.
+  Code: github.com/Moerizzy/TOFMapper. Downloaded and scored with our model,
+  see `docs/status.md`.
 - [From Pixels to Planning: Earth AI for Nature Restoration](https://research.google/blog/from-pixels-to-planning-earth-ai-for-nature-restoration/) (Google Research, 2026): High-resolution mapping of hedgerows, woodland, and stone walls across England (~130,000 km²). Uses a ViT backbone pretrained on 300M+ satellite images (resolution/size unspecified), Fine-tuned on 942 manually annotated aerial RGB tiles (25 cm/pixel, 2048 × 2048 pixels, 512 × 512 m), split into 742/100/100 train/val/test, using random 512 × 512 pixel crops (128 × 128 m) for fine-tuning. Produces 25 cm resolution raster probability maps and vector polygons with 5 classes: hedgerow, copse, linear woodland, stone wall, and woodland. Available via Google Earth Engine: [Raster dataset](https://developers.google.com/earth-engine/datasets/catalog/projects_nature-trace_assets_farmscapes_england_v1_0) contains 3 model-predicted probability layers (hedgerow, stone wall, woodland/tree); [Vector dataset](https://developers.google.com/earth-engine/datasets/catalog/projects_nature-trace_assets_farmscapes_england_v1_0_vectorised) contains post-processed polygons, derived from raster predictions using geometric filtering and shape-based classification (not direct model outputs). Original aerial RGB imagery and manually annotated training data are not publicly provided with the datasets. Aerial imagery could be obtained separately and paired with the predictions, subject to geographic alignment, acquisition dates, and licensing. [Technical paper](https://arxiv.org/html/2506.13993).
 - [NEST3D](https://arxiv.org/html/2606.14562v1) from Tuia: 104 nest-bearing trees, 27,945 RGB + 111,780 4-band multispectral images (Green/Red/Red Edge/NIR), reconstructed into ~951.7M 3D points. Point-level 3D labels: grass, tree, nest, manually annotated in CloudCompare; 72/16/16 train/val/test split. Benchmarked PT-v3, RandLA-Net, KPConv; PT-v3 reaches 90.0% mIoU. Open on Hugging Face.
 - [GroundSet](https://arxiv.org/abs/2603.14609) (ECCV 2026): 510k high-resolution aerial RGB images (20 cm/pixel, 672 × 672 pixels, ~134 × 134 m), 3.8M annotated objects across 135 classes, grounded in French cadastral vector data (IGN). Supports 7 spatial understanding tasks, including detection, segmentation, captioning, and VQA. Fine-tuned LLaVA outperforms specialized remote sensing and commercial models. Dataset, model, and code available on Hugging Face. [Class taxonomy](https://github.com/rogerferrod/GroundSet/blob/main/src/resources/tree.json) Includes Vegetation, Forest, Woodland, Orchard, and Vineyard, but no explicit hedgerow or tree-row classes. [research.google](https://research.google/pubs/groundset-a-cadastral-grounded-dataset-for-spatial-understanding-with-vector-data)

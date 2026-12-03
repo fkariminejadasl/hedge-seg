@@ -14,20 +14,21 @@ Which script built which directory, and from what. Kept here rather than only
 in the script docstrings, because datasets get deleted to free inodes and then
 have to be rebuilt from nothing but this table. Sizes are on the laptop.
 
-| dataset                                      | built by                                                     | from                                                                                                                                                                                                                                                                                                                    | size                                                                                           |
-| -------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `pdok_dataset2` (5,000 crops)                | `scripts/data/build_pdok_wms_dataset.py`                     | the first 5,000 crops of the pdok_dataset3 sampling, same centres and stems, but a separate download from `Actueel_ortho25` (files dated 2026-05-28), so the pixels differ slightly. Trained the backbone `semseg_unet/4/best_4.pt` through `pdok_dataset_semseg2` (`scripts/data/convert_pdok_polylines_to_semseg.py`) | 7.6 GB, 10,000 files                                                                           |
-| `pdok_dataset3` (30,000 crops)               | `scripts/data/build_pdok_wms_dataset.py`                     | PDOK WMS layer `Actueel_ortho25` (2025 photos; rebuild with `2025_ortho25`) plus `Top10NL2023_..._heg.shp`, 250 m crops at 1000 px, sampled one per polyline                                                                                                                                                            | 46 GB, 60,000 files                                                                            |
-| `pdok_dataset3_polylines`                    | `scripts/data/convert_pdok_polylines_to_detr_polyline.py`    | `pdok_dataset3/labels/*.json`                                                                                                                                                                                                                                                                                           | 119 MB, 30,000 files                                                                           |
-| `pdok_dataset3_polylines/lidar_patches.npy`  | `scripts/data/build_lidar_patches.py`                        | the 6 AHN4 metric GeoTIFFs in `/home/fatemeh/Downloads/hedge/LiDAR_metrics_AHN4`, 16 GB, laptop only                                                                                                                                                                                                                    | 450 MB, 2 files                                                                                |
-| `pdok_dataset3_tree_polylines` (2026-09-16)  | same converter, with `treeline_shp` and `val_stems_file` set | `pdok_dataset3/labels/*.json` plus `Top10NL2023_..._bomenrij.shp`                                                                                                                                                                                                                                                       | 119 MB, 29,998 files                                                                           |
-| `pdok_dataset_semseg2`                       | `scripts/data/convert_pdok_polylines_to_semseg.py`           | `pdok_dataset2`. The laptop copy is older: 10 crops (8 train, 2 val) of a laptop download, the same files as in `pdok_dataset_yolo_seg2` and `pdok_dataset_yolo_bbox2`. Rebuild it for the 5,000 the backbone trained on                                                                                                | 15 MB, 31 files                                                                                |
-| `pdok_dataset_semseg3`                       | `scripts/data/convert_pdok_polylines_to_semseg.py`           | `pdok_dataset3`                                                                                                                                                                                                                                                                                                         | deleted 2026-11-16                                                                             |
-| `pdok_dataset_yolo`                          | `scripts/data/convert_pdok_polylines_to_yolo_{bbox,seg}.py`  | `pdok_dataset`                                                                                                                                                                                                                                                                                                          | deleted 2026-11-16                                                                             |
-| `pdok_dataset_yolo3`                         | `scripts/data/convert_pdok_polylines_to_yolo_{bbox,seg}.py`  | `pdok_dataset3`; the data of detect_ultralytics 3 and seg_ultralytics 1                                                                                                                                                                                                                                                 | deleted 2026-11-16                                                                             |
-| `pdok_dataset`                               | an early version of `scripts/data/build_pdok_wms_dataset.py` | the first, smaller PDOK download; the source of `pdok_dataset_yolo`, for detect_ultralytics 1 and 2                                                                                                                                                                                                                     | deleted 2026-11-16                                                                             |
-| `test_*` lidar crop datasets, and `move.zip` | `scripts/data/build_lidar_training_dataset.py`               | the AHN4 rasters and the hedge shapefile; the data of the DINOv3 runs                                                                                                                                                                                                                                                   | deleted 2026-11-16, except `test_mini_gt`, the reference copy of `tests/test_training_data.py` |
-| `satellite_downloads`                        | `exps/download_dutch_satellite_data.py`                      | SuperView 30 cm tiles of Leersum from the Satellietdataportaal                                                                                                                                                                                                                                                          | deleted 2026-11-16                                                                             |
+| dataset                                               | built by                                                                                                  | from                                                                                                                                                                                                                                                                                                                    | size                                                                                           |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `pdok_dataset2` (5,000 crops)                         | `scripts/data/build_pdok_wms_dataset.py`                                                                  | the first 5,000 crops of the pdok_dataset3 sampling, same centres and stems, but a separate download from `Actueel_ortho25` (files dated 2026-05-28), so the pixels differ slightly. Trained the backbone `semseg_unet/4/best_4.pt` through `pdok_dataset_semseg2` (`scripts/data/convert_pdok_polylines_to_semseg.py`) | 7.6 GB, 10,000 files                                                                           |
+| `pdok_dataset3` (30,000 crops)                        | `scripts/data/build_pdok_wms_dataset.py`                                                                  | PDOK WMS layer `Actueel_ortho25` (2025 photos; rebuild with `2025_ortho25`) plus `Top10NL2023_..._heg.shp`, 250 m crops at 1000 px, sampled one per polyline                                                                                                                                                            | 46 GB, 60,000 files                                                                            |
+| `pdok_dataset3_polylines`                             | `scripts/data/convert_pdok_polylines_to_detr_polyline.py`                                                 | `pdok_dataset3/labels/*.json`                                                                                                                                                                                                                                                                                           | 119 MB, 30,000 files                                                                           |
+| `pdok_dataset3_polylines/lidar_patches.npy`           | `scripts/data/build_lidar_patches.py`                                                                     | the 6 AHN4 metric GeoTIFFs in `/home/fatemeh/Downloads/hedge/LiDAR_metrics_AHN4`, 16 GB, laptop only                                                                                                                                                                                                                    | 450 MB, 2 files                                                                                |
+| `pdok_dataset3_tree_polylines` (2026-09-16)           | same converter, with `treeline_shp` and `val_stems_file` set                                              | `pdok_dataset3/labels/*.json` plus `Top10NL2023_..._bomenrij.shp`                                                                                                                                                                                                                                                       | 119 MB, 29,998 files                                                                           |
+| `pdok_dataset_semseg2`                                | `scripts/data/convert_pdok_polylines_to_semseg.py`                                                        | `pdok_dataset2`. The laptop copy is older: 10 crops (8 train, 2 val) of a laptop download, the same files as in `pdok_dataset_yolo_seg2` and `pdok_dataset_yolo_bbox2`. Rebuild it for the 5,000 the backbone trained on                                                                                                | 15 MB, 31 files                                                                                |
+| `pdok_dataset_semseg3`                                | `scripts/data/convert_pdok_polylines_to_semseg.py`                                                        | `pdok_dataset3`                                                                                                                                                                                                                                                                                                         | deleted 2026-11-16                                                                             |
+| `pdok_dataset_yolo`                                   | `scripts/data/convert_pdok_polylines_to_yolo_{bbox,seg}.py`                                               | `pdok_dataset`                                                                                                                                                                                                                                                                                                          | deleted 2026-11-16                                                                             |
+| `pdok_dataset_yolo3`                                  | `scripts/data/convert_pdok_polylines_to_yolo_{bbox,seg}.py`                                               | `pdok_dataset3`; the data of detect_ultralytics 3 and seg_ultralytics 1                                                                                                                                                                                                                                                 | deleted 2026-11-16                                                                             |
+| `pdok_dataset`                                        | an early version of `scripts/data/build_pdok_wms_dataset.py`                                              | the first, smaller PDOK download; the source of `pdok_dataset_yolo`, for detect_ultralytics 1 and 2                                                                                                                                                                                                                     | deleted 2026-11-16                                                                             |
+| `test_*` lidar crop datasets, and `move.zip`          | `scripts/data/build_lidar_training_dataset.py`                                                            | the AHN4 rasters and the hedge shapefile; the data of the DINOv3 runs                                                                                                                                                                                                                                                   | deleted 2026-11-16, except `test_mini_gt`, the reference copy of `tests/test_training_data.py` |
+| `satellite_downloads`                                 | `exps/download_dutch_satellite_data.py`                                                                   | SuperView 30 cm tiles of Leersum from the Satellietdataportaal                                                                                                                                                                                                                                                          | deleted 2026-11-16                                                                             |
+| `tof_germany` (6,400 crops, 2026-11-23, cluster only) | `scripts/data/build_tof_germany_dataset.py`, as the CPU job `slurm/snellius_build_tof_germany_dataset.sh` | the German TOF dataset, Zenodo record 17468859: four zips in `tof_germany/zips/`, extracted into `tof_germany/raw/<region>/{TOP,SHP}`                                                                                                                                                                                   | images 11 GB and labels 82 MB, 12,800 files; `raw/` 38 GB, `zips/` 32 GB                       |
 
 Things that are not in the script docstrings and cost a day each when
 forgotten:
@@ -38,10 +39,12 @@ forgotten:
   `pos_030003`; `pdok_dataset2` lacks `pos_004997` and runs to `pos_005000`.
   The tree row dataset has 26,900 train crops, not 26,902, because the
   first build named the two missing crops (`exps/probe_dataset_stem_mismatch.py`).
+
 - **A failed request can also return an image.** In the cluster copy,
   `pos_001893` is one solid blue colour, and every cluster run trained on it, 1
   of 26,902 crops. It is the only one (`exps/probe_failed_downloads.py`). The
   laptop copy is a real photo from an earlier download.
+
 - **The cluster `lidar_patches.npy` has no patch for `pos_030002` and
   `pos_030003`.** The laptop file has, since it was rebuilt on 2026-11-09. For
   exp 6 the two crops were moved out of the cluster's
@@ -49,6 +52,7 @@ forgotten:
   2026-09-29 they were moved back for exps 7 to 9, which have no lidar, so the
   split is 26,902 again, exactly exp 2's. A lidar run on the cluster needs the
   laptop file copied over first.
+
 - `pdok_dataset3` was downloaded from `Actueel_ortho25`, which is not a fixed
   layer: it serves the newest flight, the 2025 photos today, and will become
   2026 later. The builder now asks for `2025_ortho25`. **Even that does not
@@ -56,6 +60,7 @@ forgotten:
   fresh `2025_ortho25` download by 5.6 to 13 mean pixel value, against 21 to
   41 for `2024_ortho25` (`exps/probe_image_label_dates.py`). So a rebuild gets
   the same photos, not the same files. Keep the images.
+
 - The split depends on `pdok_dataset2/labels`, through `avoid_label_dirs`, so
   a converter run needs all 5,000 of them. With them it gives train 26,902 /
   val 3,098 (`exps/probe_split_reproduces.py`). `pdok_dataset3_tree_polylines`
@@ -63,6 +68,49 @@ forgotten:
   (`/home/fatemeh/Downloads/hedge/cluster_val_stems.txt`), which pins the
   same split. That file lists the cluster val folder, made with
   `ssh me "ls /projects/prjs1025/data/hedge/pdok_dataset3_polylines/polylines/val" > /home/fatemeh/Downloads/hedge/cluster_val_stems.txt`.
+
+- `tof_germany`, in five steps, about 1.5 hours plus queue time. It takes 81 GB
+  with everything kept, 49 GB when the zips are deleted after unzipping.
+  Inference and scoring need only `images/`, `polylines/` and `crops.csv`,
+  11 GB.
+
+  1. Download the four zips, 33.8 GB, about 25 minutes with the four in
+     parallel: `Z=https://zenodo.org/api/records/17468859/files` and
+     `curl -L -o <region>.zip $Z/<region>.zip/content`. Check the md5 sums:
+     BB `cf89b76f2f9d699861e637d2d3f5f645`, NRW_N
+     `56a2db616543fed97a1efe9b9419850b`, NRW_S
+     `3b91cb73d6c79c12f36bb06364989402`, SH
+     `4e68945f545d51bac0506f48c5c5e5ea`.
+  1. Unzip into `tof_germany/raw/`: 38 GB, 424 files, about 17 minutes.
+  1. Build with `sbatch slurm/snellius_build_tof_germany_dataset.sh`: 4
+     minutes on 32 rome cores, about 1 GB per worker. It writes 11 GB in
+     12,800 files.
+  1. Infer. In `scripts/train_detr_unet_polyline.py` set `mode="infer"`,
+     `image_dir=DATA_ROOT / "tof_germany/images"`,
+     `infer_polyline_dir=DATA_ROOT / "tof_germany/polylines/all"` and
+     `infer_out_dir=DATA_ROOT / "tof_germany/inference"`. Keep
+     `infer_score_thresh=0.05`, and pick `infer_ckpt`, `10/10.pt` or
+     `9/9.pt`. The checkpoints sit in cluster `~/exps/hedge`, not in the
+     project space, and in its laptop mirror. Submit a copy of
+     `slurm/snellius_detr_unet_polyline.sh` with `--time=01:00:00` and its
+     own `-o` line. Restore the cfg only once the log shows the run has
+     started. A run takes about 2.5 minutes on one A100 and writes 6,400
+     predictions and 6,400 label links, 89 MB for exp 10 and 34 MB for
+     exp 9.
+  1. Score with `exps/probe_tof_germany.py`, 34 minutes on one CPU, which a
+     login node can do. `exps/probe_tof_germany_figures.py` takes seconds.
+     `exps/probe_tof_centre_lines.py` takes 3 minutes and needs `raw/`.
+
+  Without the cluster: run the builder with `python`, with `n_workers` set
+  so the workers fit in memory, about 1 GB each. Infer by running the
+  training script with the same cfg on a machine with a GPU.
+  `hedge_seg/paths.py` finds the data and run folders on either machine.
+
+  Band 4 of every tile is near infrared, although NRW_N calls it alpha and
+  NRW_S calls all bands gray; the builder reads bands 1 to 3, which are red,
+  green and blue everywhere. BB stores `classvalue` as text. The zips hold no
+  split lists.
+
 - The lidar patch file has to be built on the laptop, because the 16 GB of AHN4
   rasters are only there. It is keyed by stem, so one file serves any dataset
   and any split. Copy the `.npy` and its `_stems.json` to the cluster together.
@@ -156,6 +204,58 @@ bbox 3900/903.
 - 5: 30000 img (24000/6000), centerline_weight=0, threshold=.1, 50 ep, batch=32, pdok_dataset_semseg3 (0:08:27/ep). checked only 1 epoch.
 
 ## detr_unet_polyline (ResNet18-UNet backbone, image input)
+
+- Germany scored, 2026-11-23. **The model finds German hedgerows and tree
+  lines about as well as Dutch ones, but draws far too many other lines.**
+  Exp 10 woody line F1 at 10 m 0.429, against 0.722 on the Dutch val crops.
+
+  Data: `tof_germany`, 6,400 crops of 250 m at 25 cm from all 400 tiles of
+  the TOF dataset. Labels are the centre lines of its Linear class
+  (hedgerows and tree lines); 4,319 crops have one, 6.55 pieces each on
+  average. Built by job 29622254 (rome, 3:51). No training.
+
+  Inference at t=0.05 on all 6,400 crops, gpu_a100, git f0e63a8 with the
+  inference cfg of the `tof_germany` rebuild notes above: exp 10 `10.pt`,
+  job 29623721, 2:23; exp 9 `9.pt`, job 29623762, 2:04. Logs in cluster
+  `~/exps/hedge/detr_unet_polyline/infer_tof_{10_29623721,9_29623762}.out`.
+
+  10 m, crops with a line, each run at t=0.90 and at its best t
+  (`exps/probe_tof_germany.py`). Skill is real recall minus null recall:
+
+  | run    | t    | P    | R    | F1       | skill |
+  | ------ | ---- | ---- | ---- | -------- | ----- |
+  | exp 10 | 0.70 | .305 | .726 | **.429** | .518  |
+  | exp 10 | 0.90 | .304 | .580 | .399     | .426  |
+  | exp 9  | 0.05 | .247 | .592 | .348     | .398  |
+  | exp 9  | 0.90 | .179 | .220 | .197     | .134  |
+
+  - Exp 10 skill peaks at 0.531 (t=0.40). On the Dutch val crops it is 0.501
+    at t=0.90 (`exps/probe_recall_null_model.py`). So finding carries over;
+    fewer lines pass t=0.90 here, which is why the best t fell to 0.60 to
+    0.70.
+  - Precision is the drop. Exp 10 at t=0.90, all crops: 24.9% of the drawn
+    length on a label line, 5.9% on a Linear strip off its centre line, 18.2%
+    near forest, 3.5% near a patch, 12.6% near a single tree, 35.0% near
+    nothing labelled. Against the Linear polygons, precision is 0.378.
+  - Crops with no line (2,081): exp 10 draws on every one, 464 m per crop.
+  - By region, exp 10 F1 at t=0.90: SH .465, NRW_S .404, BB .375,
+    NRW_N .333. At 5 / 15 m: .261 / .468.
+  - Exp 9 is worse at every cut-off and best at the lowest. It never learned
+    tree lines, which most of the Linear class is.
+  - By eye, 6 random crops each: lines across bare harvested fields, along
+    roads and village streets, along forest edges, and two lines on one wide
+    strip (`exps/probe_tof_germany_figures.py`, figures in
+    `tof_germany/figures/`).
+
+  Checks. Both checkpoints loaded at epoch 45 with no missing keys. Each run
+  holds 6,400 predictions and 6,400 label links. Where a tree line is
+  labelled the drawn lines sit on it, so the frames agree. The label lines
+  were checked on overlays first: without filling canopy gaps, the centre
+  lines split around each gap and drew short lines across the strips
+  (`exps/probe_tof_centre_lines.py`).
+
+  Inference runs kept at
+  `/projects/prjs1025/data/hedge/tof_germany/inference/{10,9}_all_t0.05`.
 
 - 10 scored, 2026-11-09. **One woody line class gives the best woody line
   map, and the hedges are unchanged.** Woody line F1 at 10 m 0.722, against

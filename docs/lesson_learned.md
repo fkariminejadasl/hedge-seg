@@ -5,7 +5,7 @@ the script behind it. Where the project stands is in `docs/status.md`, and the
 details of each run are in `docs/experiments_log.md`.
 
 - Labels and data: what the Top10NL labels hold and miss, tree rows, the
-  split, the amount of data.
+  split, the amount of data, and German farmland.
 - Model and losses: point order, the MapTR parts, training the backbone.
 - Measuring: how to score a run, compare two runs and trust a gap.
 - Lidar: what the laser data can tell, and how it is checked and fed in.
@@ -185,6 +185,28 @@ Pin a new dataset to an existing run with `val_stems_file` in
 `scripts/data/convert_pdok_polylines_to_detr_polyline.py`.
 `exps/probe_split_reproduces.py` checks that the split still comes out the
 same.
+
+### On German farmland the model finds the lines but draws too many
+
+Exp 10 was scored on German farmland it never saw, against labels made by
+others: the centre lines of the Linear class of the TOF dataset, hedgerows
+and tree lines. Woody line F1 at 10 m is 0.43, against 0.72 on the Dutch val
+crops (`exps/probe_tof_germany.py`).
+
+- The finding carries over. After the null model the recall skill is 0.52,
+  about the 0.50 it has in the Netherlands.
+- The precision does not. 30% of the drawn length lies on a label line,
+  against 68% in the Netherlands. 34% lies near forest, patches or single
+  trees, which TOF puts in other classes, and 35% lies near nothing labelled:
+  bare harvested fields, road edges, and low shrubs, because TOF leaves out
+  woody growth under 3 m.
+
+Two causes are mixed here, and this test cannot separate them: other label
+rules, and other photos. Both photo sets are summer photos with leaves on,
+but they come from other flights and cameras, and many German fields are
+already harvested. So a score on another dataset measures its label rules as
+much as the model. Read what the labels count before reading the number as
+how far the model carries.
 
 ## Model and losses
 
@@ -760,3 +782,38 @@ pip has to install them all again. On the cluster one package (`simsimd`,
 through `albumentations`) would not build for 3.15, so pip installed nothing
 and the env had no torch. After an upgrade, check on a GPU node that torch
 imports and finds the GPU.
+
+### Gaps in a tree strip give false label lines
+
+To score lines against polygon labels, each polygon is first shrunk to its
+centre line, a line one pixel wide down its middle. The German TOF Linear
+polygons were cut from a canopy height model, so they have gaps where the
+canopy is open, and uneven edges. Shrinking then draws lines that are not
+there:
+
+- Around each gap the centre line splits in two. A row of gaps turns it into
+  a ladder: one line on each side of the gaps, and a short line across the
+  strip between each pair of gaps.
+- Where the edge sticks out, a short side branch grows that ends in nothing.
+
+On 4 tiles (64 crops), two fixes took the label pieces from 561 to 223 and
+the label length from 11.0 to 8.5 km: fill gaps under 500 m² before
+shrinking, and cut side branches shorter than twice the distance from the
+centre line to the edge. The 2.5 km removed would all have counted as missed
+hedge (`exps/probe_tof_centre_lines.py`, `linear_centre_lines` in
+`scripts/data/build_tof_germany_dataset.py`). Cutting short branches alone
+does not remove the ladder, because its lines join the main line at both
+ends.
+
+Look at the label lines of the busiest crops before scoring against them. The
+busiest crop had 58 pieces with a median of 11 m, which gave it away.
+
+### A login node is too small for a dataset build
+
+A Snellius login node gives each user 4 CPUs and 8 GB of memory. Above 4 GB
+the node slows the user down, and above 8 GB it kills the process (`cpu.max`,
+`memory.high` and `memory.max` in
+`/sys/fs/cgroup/user.slice/user-<uid>.slice/`). The German build with 8
+workers, about 1 GB each, was slowed and then killed after about a third of
+the 400 tiles, with only a `BrokenProcessPool` error. As a rome job with 32
+cores it took 4 minutes. Run anything with workers as a CPU job.
