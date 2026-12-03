@@ -411,6 +411,9 @@ we were about to spend far more on the same idea.
    shape is gone before the head sees it *(feature stride 16 to 8)*
 2. **Use the 2025 map**, so photos and labels are the same year
 3. **Lower resolution**, to see how much depends on 25 cm imagery
+4. **Other countries.** On German farmland we still find most hedges and
+   tree rows, but only 30% of what we draw lies on one. German photos or
+   German map rules? *(F1 0.43 against 0.72 at 10 m; exp 10, exps/probe_tof_germany.py)*
 
 ---
 

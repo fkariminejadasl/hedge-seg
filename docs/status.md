@@ -65,6 +65,21 @@ Woody lines, every drawn line against both label layers, at 10 m:
 All from `exps/probe_polyline_pr.py`. The tree row class scores of exps 4 and
 5 are left out on purpose, because they are too high (see TODO 2).
 
+German farmland, never trained on: the TOF dataset (`docs/descriptions.md`),
+every drawn line against the centre lines of its Linear class (hedgerows and
+tree lines), at 10 m, on the 4,319 crops that have one:
+
+| exp | model           | checkpoint | t    | P    | R    | F1       |
+| --- | --------------- | ---------- | ---- | ---- | ---- | -------- |
+| 10  | one woody class | `10.pt`    | 0.70 | .305 | .726 | **.429** |
+| 10  | one woody class | `10.pt`    | 0.90 | .304 | .580 | .399     |
+| 9   | hedges only     | `9.pt`     | 0.05 | .247 | .592 | .348     |
+
+From `exps/probe_tof_germany.py`. The recall is real: after the null model,
+exp 10 keeps a skill of 0.52, about the 0.50 it has on the Dutch val crops.
+The precision is what drops: 30% of the drawn length lies on a label line,
+against 68% on the Dutch val crops.
+
 ## Done
 
 - Phase A, data and split: labels cleaned (closed loops opened, lines under
@@ -85,6 +100,10 @@ All from `exps/probe_polyline_pr.py`. The tree row class scores of exps 4 and
     helps a little (exp 8).
   - Training the backbone is the first clear gain (exp 9).
   - One woody class gives the best woody line map (exp 10).
+- Outside the Netherlands: on German farmland, against labels made by others,
+  exp 10 scores F1 0.43 at 10 m against 0.72 on the Dutch val crops. It finds
+  the lines but draws too many others (see "On German farmland the model
+  finds the lines but draws too many" in `docs/lesson_learned.md`).
 
 ## TODO
 
@@ -155,6 +174,15 @@ In the order suggested:
    `geometry.length` on both shapefiles in EPSG:28992, where the unit is
    metres. It should also give the feature counts, 62,415 and 266,783, that
    `docs/descriptions.md` quotes. Small, no GPU.
+
+1. **Why Germany scores lower.** Two causes are mixed: the German labels
+   follow other rules (nothing under 3 m, forest edges and tree groups are
+   other classes), and the photos differ (both summer, leaves on, but other
+   flights and cameras, and many German fields already harvested).
+   35% of the drawn length lies near nothing labelled. Look at a sample of it:
+   low hedges the labels skip, or fields and roads? Fine-tuning on part of the
+   German tiles would then show how much a little local data buys. Data and
+   inference runs are in `/projects/prjs1025/data/hedge/tof_germany`.
 
 For the paper:
 

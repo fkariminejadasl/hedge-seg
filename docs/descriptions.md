@@ -32,6 +32,14 @@ The split guarantees no overlap, not a distance. Because whole groups go to trai
 
 The block size only sets the val fraction. 5 km is much larger than a 250 m crop, so most groups of overlapping crops fit inside one block, and it still gives many blocks to hash. Without the backbone filter it gives 19.1% val against the 20% target (`exps/quantify_geographic_crop_overlap_pdok_dataset3.py`). If the exact fraction ever matters, retry seeds rather than tune the block size.
 
+### German farmland (tof_germany)
+
+A test set from outside the Netherlands, never trained on. Results in `docs/status.md`.
+
+- The trees outside forests (TOF) dataset of Lucas et al. 2026 (`docs/literature.md`): four German farm regions, BB, NRW_N, NRW_S and SH, 100 tiles of 1 km each. Summer orthophotos of 2021 to 2023 at 20 cm, with polygons in four classes: forest, patch, linear and tree. Linear holds the hedgerows and tree lines. Woody growth under 3 m is not labelled.
+- `scripts/data/build_tof_germany_dataset.py` resamples each tile to 25 cm and cuts 16 crops of 250 m, the crop of pdok_dataset3, so 6,400 crops. The labels are the centre lines of the Linear class. 4,319 crops have at least one.
+- Their own test split cannot be rebuilt (it was drawn without a seed and is not in the data), so every crop is scored.
+
 ## Model
 
 `scripts/train_detr_unet_polyline.py` as in exp 9, the best run. 20.2 M parameters (`exps/probe_model_size.py`):
@@ -100,6 +108,8 @@ The block size only sets the val fraction. 5 km is much larger than a 250 m crop
 
 - `scripts/data/convert_pdok_polylines_to_detr_polyline.py`: converts the generated JSON/polyline dataset into per-image polyline NPZs for `train_detr_unet_polyline.py`, decoupled from any backbone/embeddings. Cleans labels (opens closed rings, drops polylines under `min_length_px`) and splits crops into `polylines/{train,val}/` by geographic blocks on `center_world`, so overlapping crops never land on both sides of the split (see `hedge_seg.utils.geographic_overlap_stats`/`verify_no_split_overlap`, used by `exps/quantify_geographic_crop_overlap_pdok_dataset3.py` and `exps/dataset_stats.py`). With `treeline_shp` set it also clips the Top10NL tree row layer (`bomenrij`) to each crop and stores it as class 1 next to the hedges (class 0), reusing `make_polylines_for_chip` and `lines_in_bbox`, the same functions that produced the hedge labels, so the two classes cannot end up in different pixel conventions. No imagery is regenerated: the crops are the existing hedge-centred ones. `val_stems_file` takes the split from an existing run's val stem list instead of recomputing it, which keeps a new dataset, for example one with other labels, scoreable against that run. `_clean_polylines` holds the ring/length/resample pass so every class goes through it identically.
 
+- `scripts/data/build_tof_germany_dataset.py`: turns the German TOF tiles and polygons into 250 m crops at 25 cm, with the centre lines of the Linear class as labels, in the NPZ format of `train_detr_unet_polyline.py`. Each NPZ also holds the crop's class map (`class_mask`). Canopy gaps under 500 m² are filled before the polygons are shrunk to centre lines, and short false side branches are cut, because both would add label length that is not hedge. Runs as a CPU job, `slurm/snellius_build_tof_germany_dataset.sh`, about 4 minutes with 32 workers; a login node is too small.
+
 #### Training
 
 All training scripts read datasets produced by the `scripts/data/*` workflows above and write TensorBoard logs plus best-checkpoint `.pt` files (except the Ultralytics ones, which use Ultralytics' own trainer/logging).
@@ -135,6 +145,9 @@ One-off probes are named `probe_*.py`. Each records what it found in its top doc
 Scoring:
 
 - `exps/probe_polyline_pr.py`: scores an inference run of `train_detr_unet_polyline.py`: precision and recall by length at 5, 10 and 15 m, by crowding, over a sweep of the score cut-off, per class (`cfg.classes`) or with all lines together (`None`, the woody line score). Also the checks that shaped the metric: the rejected one-to-one pairing, label merging, campsite exclusion, and straightness and length against the labels. The source of the results table in `docs/status.md`.
+- `exps/probe_tof_germany.py`: how the model does on German farmland, against the TOF Linear centre lines. Scores only crops that have a line, sweeps the cut-off, runs the null model, splits by region, and says where the drawn length lies: on a label, on another woody class, or near nothing labelled.
+- `exps/probe_tof_germany_figures.py`: draws 6 random German crops with the labels and the drawn lines, to see what the wrong lines lie on.
+- `exps/probe_tof_centre_lines.py`: do the German label lines follow the hedges? Counts the label pieces with and without filling canopy gaps before the polygons are shrunk to centre lines.
 - `exps/probe_f1_gap_bootstrap.py`: how much an F1 gap between two runs moves only because of which crops are in the val set.
 - `exps/probe_recall_null_model.py`: how much of the recall is luck from drawing many lines. It scores each crop's lines against another crop's labels.
 - `exps/probe_score_quality.py`: what the confidence score ranks by, correctness or straightness.
@@ -186,3 +199,4 @@ Older helpers, from before the DETR work:
 ### Cluster
 
 - `slurm/snellius_<model>.sh`: one submission script per model, copied to `~/exps/hedge/<model>/<n>.sh` and edited per run (see the `/cluster-run` skill in `.claude/skills/`). Each prints the git hash, `hedge_seg/paths.py`, the data scripts and the whole training script before starting, so the `.out` log alone documents what ran.
+- `slurm/snellius_build_tof_germany_dataset.sh`: the CPU job (rome, 32 cores) that builds the German crops. Its log goes next to the data.
