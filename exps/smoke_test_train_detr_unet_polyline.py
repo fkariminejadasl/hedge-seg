@@ -8,8 +8,10 @@ script); the test fails (times out) if that regresses. It also exercises the
 whole pipeline end to end: backbone checkpoint load, image dataset, augmentation,
 forward/backward/optimizer, matcher, eval, and checkpoint saving.
 
-It runs the exp 10 data: the tree row dataset with merge_classes=True, so
-hedges and tree rows train as one class, and no lidar. FREEZE_BACKBONE=False
+It runs the exp 11 setting: the hedges-only dataset, no lidar, and the box
+loss on (loss_bbox and loss_bbox_giou at 2.0). For exp 10 point the polyline
+directories at pdok_dataset3_tree_polylines, set merge_classes=True and the
+box losses to 0. FREEZE_BACKBONE=False
 with BACKBONE_LR set covers exps 9 and 10, which train the backbone too; it
 needs more GPU memory, so lower BATCH_SIZE on the laptop. For exps 7 to 9 point
 the polyline directories at pdok_dataset3_polylines and set
@@ -56,11 +58,11 @@ N_EPOCHS = 6
 EVAL_EVERY = 2
 N_TRAIN = 64
 N_VAL = 64
-BATCH_SIZE = 16
+BATCH_SIZE = 8  # 16 needs about 14 GB with the backbone training
 NUM_WORKERS = 4
 TIMEOUT_S = 600  # a healthy run finishes in well under a minute on any GPU
-FREEZE_BACKBONE = True  # False: the backbone trains too, as in exp 9
-BACKBONE_LR = None  # its learning rate then; None means max_lr
+FREEZE_BACKBONE = False  # False: the backbone trains too, as in exps 9 to 11
+BACKBONE_LR = 1e-5  # its learning rate then; None means max_lr
 
 
 def check_merge_classes():
@@ -185,8 +187,8 @@ def main():
         exp="smoke",
         save_path=scratch,
         image_dir=DATA_ROOT / "pdok_dataset3/images",
-        train_polyline_dir=DATA_ROOT / "pdok_dataset3_tree_polylines/polylines/train",
-        val_polyline_dir=DATA_ROOT / "pdok_dataset3_tree_polylines/polylines/val",
+        train_polyline_dir=DATA_ROOT / "pdok_dataset3_polylines/polylines/train",
+        val_polyline_dir=DATA_ROOT / "pdok_dataset3_polylines/polylines/val",
         pad_to=1024,
         augment=True,
         # Lidar off, the exps 7 to 9 setting. With lidar on it needs the full
@@ -200,7 +202,7 @@ def main():
         num_points=20,
         num_polylines=60,
         num_classes=1,
-        merge_classes=True,  # exp 10: hedges and tree rows as one class
+        merge_classes=False,  # True for exp 10: hedges and tree rows as one class
         d_model=256,
         nhead=8,
         num_encoder_layers=1,
@@ -223,8 +225,8 @@ def main():
         poly_cost=5.0,
         bbox_cost=0.0,
         loss_poly=5.0,
-        loss_bbox=0.0,
-        loss_bbox_giou=0.0,
+        loss_bbox=2.0,  # exp 11; 0 in every other run
+        loss_bbox_giou=2.0,
         loss_smooth=0.0,
         loss_card=0.0,
         loss_len=0.0,

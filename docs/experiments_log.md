@@ -207,6 +207,25 @@ bbox 3900/903.
 
 ## detr_unet_polyline (ResNet18-UNet backbone, image input)
 
+- 11 setup, 2026-12-07, branch `box_loss_ablation`. Exp 9 with the box loss
+  on: `loss_bbox=2.0` and `loss_bbox_giou=2.0`, the criterion defaults. The
+  second also adds a GIoU term of 2.0 to the matching cost. Everything else is
+  the exp 9 cfg, checked line by line against `9_27354321.out`.
+
+  Why: the paper says box, length and direction losses hold zigzags in place,
+  but that was seen on the DINOv3 models only, never measured on this recipe
+  (`docs/lesson_learned.md`, "Only the ordered point loss teaches point
+  order").
+
+  How it is to be read, written before the run: hedge F1 at 10 m under 0.701
+  (exp 9 minus the 0.02 bar) means the box loss hurts; within 0.02 of 0.721
+  means no measurable effect on this recipe. Either way, look at the figures
+  for zigzags and loops, and compare straightness with exp 9 (0.933).
+
+  Smoke test passed on the laptop with the backbone training at batch 8: 6
+  epochs, 3 eval to train switches in 47 s, `bbox_giou` about 0.90 and falling
+  slowly.
+
 - paper checks, 2026-12-07, laptop, no training. Branch `paper_baselines`.
 
   Mask baseline (`exps/probe_semseg_baseline.py`). The backbone

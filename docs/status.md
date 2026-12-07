@@ -203,11 +203,11 @@ In the order suggested:
 
 For the paper:
 
-- **Box loss on the exp 9 recipe.** The paper says the box, length and
-  direction losses hold zigzags in place, but that was seen on the DINOv3
-  models, not measured on the current one. One run of exp 9 with
-  `loss_bbox` on would make it a result. The cluster account ends on
-  2027-01-08.
+- **Box loss on the exp 9 recipe: exp 11, set up 2026-12-07.** The paper
+  says the box, length and direction losses hold zigzags in place, but that
+  was seen on the DINOv3 models, not measured on the current one. Score it
+  like exp 9 once it ends. The cluster account ends on 2027-01-08, so copy its
+  checkpoints and log to the laptop at once.
 - YOLO boxes and YOLO-seg are still scored only by their own measure, on a
   random split. The UNet is now scored like the line model (Results).
 

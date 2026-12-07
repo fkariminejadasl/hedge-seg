@@ -2608,20 +2608,20 @@ def main(cfg):
 
 
 if __name__ == "__main__":
-    # Committed values are the cluster run of exp 10. A laptop run overrides a
+    # Committed values are the cluster run of exp 11. A laptop run overrides a
     # few of them, see the laptop-run skill. The results of every run are in
     # docs/status.md, the details in docs/experiments_log.md.
     cfg = dict(
         mode="train",  # "train", "infer" or "preview"
-        exp="10",  # outputs go to save_path/<exp>/
+        exp="11",  # outputs go to save_path/<exp>/
         save_path=EXP_ROOT / "detr_unet_polyline",
         # data, from scripts/data/convert_pdok_polylines_to_detr_polyline.py,
         # split by location into polylines/{train,val}. The hedges-only dataset
         # is pdok_dataset3_polylines; the tree row one holds hedges (class 0)
         # and tree rows (class 1).
         image_dir=DATA_ROOT / "pdok_dataset3/images",
-        train_polyline_dir=DATA_ROOT / "pdok_dataset3_tree_polylines/polylines/train",
-        val_polyline_dir=DATA_ROOT / "pdok_dataset3_tree_polylines/polylines/val",
+        train_polyline_dir=DATA_ROOT / "pdok_dataset3_polylines/polylines/train",
+        val_polyline_dir=DATA_ROOT / "pdok_dataset3_polylines/polylines/val",
         pad_to=1024,  # images zero-padded 1000 -> 1024 (divisible by 32)
         # Lidar patches from scripts/data/build_lidar_patches.py, keyed by stem.
         # None builds no lidar branch. A crop with no patch is an error.
@@ -2641,7 +2641,7 @@ if __name__ == "__main__":
         # 1 for hedges only, 2 for the tree row dataset (0 hedge, 1 tree row),
         # and 1 again for the tree row dataset with merge_classes=True.
         num_classes=1,
-        merge_classes=True,  # every label becomes 0: one woody line class
+        merge_classes=False,  # True makes every label 0: one woody line class (exp 10)
         # base model
         d_model=256,
         nhead=8,
@@ -2671,8 +2671,11 @@ if __name__ == "__main__":
         loss_poly=5.0,
         # Box, length and direction losses ignore point order and hold a zigzag
         # in place, so they stay at 0 (docs/lesson_learned.md).
-        loss_bbox=0.0,
-        loss_bbox_giou=0.0,
+        # Exp 11 turns the box loss on, at the criterion defaults, to measure
+        # the claim above on the exp 9 recipe. loss_bbox_giou also sets the GIoU
+        # term of the matching cost. Every other run has both at 0.
+        loss_bbox=2.0,
+        loss_bbox_giou=2.0,
         loss_smooth=0.0,
         loss_card=0.0,
         loss_len=0.0,
@@ -2704,11 +2707,12 @@ if __name__ == "__main__":
         # links both label classes into gt/, so a one-class model is scored
         # there as a woody line model; the hedges folder is
         # pdok_dataset3_polylines/polylines/val.
-        infer_ckpt=CLUSTER_EXP_ROOT / "detr_unet_polyline/10/10.pt",
+        infer_ckpt=CLUSTER_EXP_ROOT / "detr_unet_polyline/11/11.pt",
+        # infer_ckpt=CLUSTER_EXP_ROOT / "detr_unet_polyline/10/10.pt",
         # infer_ckpt=CLUSTER_EXP_ROOT / "detr_unet_polyline/10/best_10.pt",
         # infer_ckpt=CLUSTER_EXP_ROOT / "detr_unet_polyline/9/9.pt",
-        infer_polyline_dir=DATA_ROOT / "pdok_dataset3_tree_polylines/polylines/val",
-        infer_out_dir=DATA_ROOT / "pdok_dataset3_tree_polylines/inference",
+        infer_polyline_dir=DATA_ROOT / "pdok_dataset3_polylines/polylines/val",
+        infer_out_dir=DATA_ROOT / "pdok_dataset3_polylines/inference",
         # 0.05 keeps almost every line, so the cut-off can be swept both ways
         # afterwards; a run saved at a high cut-off can only be swept upward.
         infer_score_thresh=0.05,
