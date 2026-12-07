@@ -20,6 +20,8 @@ have to be rebuilt from nothing but this table. Sizes are on the laptop.
 | `pdok_dataset3` (30,000 crops)                        | `scripts/data/build_pdok_wms_dataset.py`                                                                  | PDOK WMS layer `Actueel_ortho25` (2025 photos; rebuild with `2025_ortho25`) plus `Top10NL2023_..._heg.shp`, 250 m crops at 1000 px, sampled one per polyline                                                                                                                                                            | 46 GB, 60,000 files                                                                            |
 | `pdok_dataset3_polylines`                             | `scripts/data/convert_pdok_polylines_to_detr_polyline.py`                                                 | `pdok_dataset3/labels/*.json`                                                                                                                                                                                                                                                                                           | 119 MB, 30,000 files                                                                           |
 | `pdok_dataset3_polylines/lidar_patches.npy`           | `scripts/data/build_lidar_patches.py`                                                                     | the 6 AHN4 metric GeoTIFFs in `/home/fatemeh/Downloads/hedge/LiDAR_metrics_AHN4`, 16 GB, laptop only                                                                                                                                                                                                                    | 450 MB, 2 files                                                                                |
+| `pdok_dataset3_polylines/labels_top10nl2025/val`      | `exps/probe_label_year.py`                                                                                | `Top10NL2025_inrichtingselementen_lijn_heg.shp` clipped to the 3,098 val crops (`bbox_world` of `pdok_dataset3/labels/*.json`), cleaned like the 2023 labels                                                                                                                                                            | 13 MB, 3,098 files                                                                             |
+| `pdok_dataset3_polylines/inference/semseg4_val`       | `exps/probe_semseg_baseline.py`                                                                           | `semseg_unet/4/best_4.pt` on the 3,098 val crops of `pdok_dataset3/images`: `probs/` the mask probability as 8-bit PNG, `lines/` the thinned and traced polylines of every setting                                                                                                                                      | 234 MB, 6,199 files                                                                            |
 | `pdok_dataset3_tree_polylines` (2026-09-16)           | same converter, with `treeline_shp` and `val_stems_file` set                                              | `pdok_dataset3/labels/*.json` plus `Top10NL2023_..._bomenrij.shp`                                                                                                                                                                                                                                                       | 119 MB, 29,998 files                                                                           |
 | `pdok_dataset_semseg2`                                | `scripts/data/convert_pdok_polylines_to_semseg.py`                                                        | `pdok_dataset2`. The laptop copy is older: 10 crops (8 train, 2 val) of a laptop download, the same files as in `pdok_dataset_yolo_seg2` and `pdok_dataset_yolo_bbox2`. Rebuild it for the 5,000 the backbone trained on                                                                                                | 15 MB, 31 files                                                                                |
 | `pdok_dataset_semseg3`                                | `scripts/data/convert_pdok_polylines_to_semseg.py`                                                        | `pdok_dataset3`                                                                                                                                                                                                                                                                                                         | deleted 2026-11-16                                                                             |
@@ -204,6 +206,41 @@ bbox 3900/903.
 - 5: 30000 img (24000/6000), centerline_weight=0, threshold=.1, 50 ep, batch=32, pdok_dataset_semseg3 (0:08:27/ep). checked only 1 epoch.
 
 ## detr_unet_polyline (ResNet18-UNet backbone, image input)
+
+- paper checks, 2026-12-07, laptop, no training. Branch `paper_baselines`.
+
+  Mask baseline (`exps/probe_semseg_baseline.py`). The backbone
+  `semseg_unet/4/best_4.pt` on the 3,098 val crops, masks thinned to a
+  one-pixel skeleton, split at end points and junctions into polylines,
+  scored with `buffered_length_pr`. Swept mask cut-off 0.05 / 0.1 / 0.3 /
+  0.5 / 0.7 and spur pruning 0 / 5 / 10 / 20 m: F1 at 10 m 0.515 to 0.542.
+  Best, cut-off 0.1 and no pruning: P .512, R .576, F1 .415 / .542 / .600 at
+  5 / 10 / 15 m, 15.7 lines per crop. GPU stage about 2 min, line stage about
+  2 min on 8 processes. The probability maps (8-bit PNG) and the traced lines
+  are kept in `pdok_dataset3_polylines/inference/semseg4_val`.
+
+  Exp 9 error analysis, all at t=0.90 on `9_val_cluster_t0.05`:
+
+  - `exps/probe_polyline_pr.py`: recall at 10 m 0.819 / 0.680 / 0.617 /
+    0.519 on crops with 1 / 2-3 / 4-6 / 7+ hedges. Campsites F1 0.628 against
+    0.732. Output kept as `pdok_dataset3_polylines/probe_polyline_pr_exp9.txt`.
+  - `exps/probe_treeline_overlap.py`, now on all val crops: 19.4% of the
+    unmatched length within 10 m of a tree row, 0.8% near another hedge. The
+    300-crop sample gave 23.9%.
+  - `exps/probe_score_quality.py`: correct bent median score 0.511, wrong
+    straight 0.959, AUC 0.751 overall, 0.640 in the bent group.
+
+  Label year (`exps/probe_label_year.py`). The 2023 labels rebuilt from the
+  shapefile equal the stored ones on all 3,098 crops. Top10NL2025 on the same
+  crops: 6,511 lines and 832.6 km against 6,643 and 847.3 km (-1.7%). Exp 9
+  against the 2025 labels: F1 .578 / .716 / .773 against .581 / .721 / .779.
+
+  Each probe also wrote its full output next to the run, as
+  `probe_*_exp9.txt` in `pdok_dataset3_polylines`.
+
+  Paper figure (`exps/paper_figure_qualitative.py`): labels, thinned mask and
+  exp 9 on pos_012092, pos_006763, pos_012833 and pos_028656, written to
+  `hedge-geom-paper/fig/qualitative.jpg`.
 
 - Germany scored, 2026-11-23. **The model finds German hedgerows and tree
   lines about as well as Dutch ones, but draws far too many other lines.**

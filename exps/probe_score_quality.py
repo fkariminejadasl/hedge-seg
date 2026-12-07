@@ -33,6 +33,13 @@ correct and wrong straight lines sit together at 0.983 and 0.979. Changing the
 classification loss does not help, because the class head reads the mean of the
 20 point features and never sees how well those points fit the image.
 
+Result on exp 9 `9.pt` (2026-12-07, all 3,098 val crops from the t=0.05 run):
+training the backbone did not fix the ranking. A correct bent line
+(straightness < 0.85) has median score 0.511, a wrong straight one (> 0.99)
+0.959. AUC 0.751 overall and 0.640 inside the bent group (< 0.90). At
+t=0.95, 15% of the correct bent lines survive against 81% of the correct
+straight ones.
+
 See `exps/probe_recall_null_model.py` for why this matters less than it looked:
 most of the recall below the operating threshold is clutter, not lost hedges.
 
@@ -161,8 +168,9 @@ if __name__ == "__main__":
     root = DATA_ROOT / "pdok_dataset3_polylines"
     cfg = dict(
         run_dirs=[
-            root / "inference/best_2_val_cluster_t0.05",  # exp 2, softmax head
-            root / "inference/best_3_val_cluster_t0.05",  # exp 3, focal head
+            root / "inference/9_val_cluster_t0.05",  # exp 9 ep 45, backbone trained
+            # root / "inference/best_2_val_cluster_t0.05",  # exp 2, softmax head
+            # root / "inference/best_3_val_cluster_t0.05",  # exp 3, focal head
         ],
         buffer_m=10,
         min_cov=0.8,  # share of a prediction's length that must sit on a label

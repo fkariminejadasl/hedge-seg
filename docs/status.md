@@ -15,9 +15,9 @@ moves F1 by about 0.01 (see "How big a gap has to be before it counts" in
 `docs/lesson_learned.md`).
 
 The limit is perception: the model does not draw enough correct lines, and it
-is worst on crowded crops. Exp 2 finds 0.731 of the hedge length on crops with
-one labelled line and 0.372 on crops with seven or more (recall at 10 m,
-t=0.95, `exps/probe_polyline_pr.py`).
+is worst on crowded crops. Exp 9 finds 0.819 of the hedge length on crops with
+one labelled line and 0.519 on crops with seven or more (recall at 10 m,
+t=0.90, `exps/probe_polyline_pr.py`).
 
 ## How the numbers are measured
 
@@ -65,6 +65,21 @@ Woody lines, every drawn line against both label layers, at 10 m:
 All from `exps/probe_polyline_pr.py`. The tree row class scores of exps 4 and
 5 are left out on purpose, because they are too high (see TODO 2).
 
+The mask model as a line map, the baseline of the paper: the backbone
+`semseg_unet/4/best_4.pt`, its masks thinned to centre lines, scored on the
+same 3,098 val crops at its best setting (mask cut-off 0.1, no spur pruning),
+`exps/probe_semseg_baseline.py`:
+
+| model                   | P at 10 m | R at 10 m | F1 5 m | F1 10 m | F1 15 m | lines per crop |
+| ----------------------- | --------- | --------- | ------ | ------- | ------- | -------------- |
+| UNet masks, thinned     | .512      | .576      | .415   | .542    | .600    | 15.7           |
+| exp 1, same backbone    | .702      | .589      | .489   | .640    | .717    |                |
+| exp 9, backbone trained | .710      | .733      | .581   | .721    | .779    | 3.33           |
+
+The labels hold 2.14 lines per crop. The gap closes on the most crowded crops:
+F1 0.588 for the masks against 0.582 for exp 9 on crops with seven or more
+hedges.
+
 German farmland, never trained on: the TOF dataset (`docs/descriptions.md`),
 every drawn line against the centre lines of its Linear class (hedgerows and
 tree lines), at 10 m, on the 4,319 crops that have one:
@@ -100,6 +115,16 @@ against 68% on the Dutch val crops.
     helps a little (exp 8).
   - Training the backbone is the first clear gain (exp 9).
   - One woody class gives the best woody line map (exp 10).
+- Paper checks, 2026-12-07, no training:
+  - The thinned UNet masks score F1 0.542 at 10 m against 0.721 for exp 9
+    (Results above).
+  - Labels from Top10NL2025 do not change the score: exp 9 F1 0.716 against
+    0.721 at 10 m. On the val crops the 2025 map is nearly the 2023 one, 1.7%
+    less hedge length (`exps/probe_label_year.py`).
+  - The error analysis rerun on exp 9: by crowding and campsites
+    (`exps/probe_polyline_pr.py`), tree rows are 19.4% of the unmatched length
+    (`exps/probe_treeline_overlap.py`), and the score still prefers straight
+    lines (`exps/probe_score_quality.py`).
 - Outside the Netherlands: on German farmland, against labels made by others,
   exp 10 scores F1 0.43 at 10 m against 0.72 on the Dutch val crops. It finds
   the lines but draws too many others (see "On German farmland the model
@@ -129,14 +154,6 @@ In the order suggested:
    docstring, and in the talk (the exp 4 slide says the score is being fixed).
    Hedge and woody line scores are not affected: every val crop but one has a
    hedge.
-
-1. **Labels from Top10NL2025 instead of 2023.** The photos are 2025, the
-   labels 2023. Build 2025 labels for the same crops, pinning the split with
-   `val_stems_file`, and score the exp 2 and exp 9 predictions against them
-   before training anything. If they score clearly higher, the old labels
-   hold the number down. Both shapefiles are in
-   `/home/fatemeh/Downloads/hedge/Top10NL2025`. Keep the label year apart from
-   any other change, or the run cannot be read.
 
 1. **Null model per crowding bucket for exp 10.** Its woody recall barely
    falls on crowded crops, which would say part of the crowding problem is
@@ -186,12 +203,13 @@ In the order suggested:
 
 For the paper:
 
-- **Compare with the older mask and box models on the same measure.** The
-  numbers of YOLO boxes, YOLO-seg and the UNet come from each tool's own score
-  and a random split, so they cannot be set beside the line model. The UNet
-  backbone `semseg_unet/4/best_4.pt` never saw the 3,098 val crops, because
-  the split keeps them away from its training crops. Thin its masks to centre
-  lines and score them with `buffered_length_pr`. No training is needed.
+- **Box loss on the exp 9 recipe.** The paper says the box, length and
+  direction losses hold zigzags in place, but that was seen on the DINOv3
+  models, not measured on the current one. One run of exp 9 with
+  `loss_bbox` on would make it a result. The cluster account ends on
+  2027-01-08.
+- YOLO boxes and YOLO-seg are still scored only by their own measure, on a
+  random split. The UNet is now scored like the line model (Results).
 
 Then, results-driven:
 

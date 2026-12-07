@@ -92,7 +92,7 @@ Crops with 500 to 900 m of hedge, in photos the model has never seen *(exp 2)*
 
 ---
 
-## A quarter of our "mistakes" are not mistakes
+## A fifth of our "mistakes" are not mistakes
 
 The reference map keeps woody lines in **two separate layers**.
 
@@ -102,9 +102,9 @@ We trained on the **hedge** layer only.
 From above a tree row looks much like a hedgerow. The model draws it, and our
 score counts every metre as an error.
 
-**24.3%** of the length we are penalised for lands on a mapped tree row.
+**19.4%** of the length we are penalised for lands on a mapped tree row.
 
-*(`exps/probe_treeline_overlap.py`, exp 2 at cut-off 0.95, 300 random test crops)*
+*(`exps/probe_treeline_overlap.py`, exp 9 at cut-off 0.90, all 3,098 test crops)*
 
 ---
 
@@ -345,8 +345,8 @@ How much of our false alarm rate this explains is not yet measured.
 
 Three years apart. Hedges are planted and removed in three years.
 
-The map is redrawn every year for the whole country, so this is fixable: use
-the 2025 map instead. Both are downloaded.
+We checked with the 2025 map: the score stays the same, F1 0.716 against
+0.721. The map hardly changed here *(exp 9, `exps/probe_label_year.py`)*.
 
 **The shape of the labels**, for reference: a typical mapped hedge line is 120 m
 long (median), and about one in five bends noticeably *(`exps/probe_polyline_pr.py`)*

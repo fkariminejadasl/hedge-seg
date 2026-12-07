@@ -25,6 +25,13 @@ correctly finding a woody line that the labels never contained. Precision at
 is the size of the prize for adding tree lines as a second class, and it is
 also why the reported precision is a lower bound on hedgerow performance.
 
+Result (2026-12-07, exp 9 `9.pt` at t=0.90, 10 m buffer, all 3,098 val
+crops): 19.4% of the unmatched predicted length lies within 10 m of a tree
+line and 0.8% near another heg. A first pass on the 300-crop sample gave
+23.9%, so the sample moves this share by several points: use the full set.
+Training the backbone did not change the picture; tree lines are still about
+a fifth of the unmatched length.
+
     /home/fatemeh/miniconda3/envs/hedge/bin/python exps/probe_treeline_overlap.py
 """
 
@@ -134,16 +141,17 @@ def main(cfg):
 
 if __name__ == "__main__":
     cfg = dict(
-        run_dir=DATA_ROOT
-        / "pdok_dataset3_polylines/inference/best_2_val_cluster_t0.05",
+        # exp 9 ep 45. Exp 2 was best_2_val_cluster_t0.05 at score_thresh=0.95,
+        # with out_path treeline_crops.txt.
+        run_dir=DATA_ROOT / "pdok_dataset3_polylines/inference/9_val_cluster_t0.05",
         hedge_shp="Hedges_polylines/Top10NL2023_inrichtingselementen_lijn_heg.shp",
         treeline_shp="Treelines_polylines/"
         "Top10NL2023_inrichtingselementen_lijn_bomenrij.shp",
-        score_thresh=0.95,
+        score_thresh=0.90,  # exp 9's operating point
         buffer_m=10,
-        n_crops=300,  # random sample; the full 3,098 takes about 10x longer
+        n_crops=None,  # all 3,098 val crops, about a minute; exp 2 used 300
         seed=0,
         n_ids=40,
-        out_path=DATA_ROOT / "pdok_dataset3_polylines/treeline_crops.txt",
+        out_path=DATA_ROOT / "pdok_dataset3_polylines/treeline_crops_exp9.txt",
     )
     main(cfg)

@@ -46,6 +46,11 @@ docs/experiments_log.md.
   but it draws 5.76 lines per crop against 3.33;
   exps/probe_recall_null_model.py shows the skill did not change. Exp 9 and
   exp 5 reproduce their recorded hedge numbers on this folder.
+- Exp 9 by crowding and campsites, t=0.90, 10 m: recall 0.819 / 0.680 /
+  0.617 / 0.519 on crops with 1 / 2-3 / 4-6 / 7+ labelled hedges, F1 0.759 /
+  0.699 / 0.657 / 0.582. Campsite crops F1 0.628 against 0.732 on the rest.
+  Drawn lines straightness 0.933 (bent < 0.85: 0.123) against the labels'
+  0.909 (0.220), median length 106 m against 120 m.
 - Buffered length at 10 m within exp 1: best_1.pt 0.75/0.52 (F1 0.614),
   1_150.pt 0.70/0.59 (F1 0.640). 1_150.pt wins at every buffer, so the
   checkpoint the eval loss calls overfit is the better detector. Rank by this
@@ -303,11 +308,14 @@ if __name__ == "__main__":
         # Exp 10 is scored on the tree row val folder, whose gt/ holds both
         # label classes, and exp 9 was inferred there again to compare.
         run_dirs=[
-            tree / "inference/9_val_t0.05",  # exp 9 ep 45, hedges only
-            tree / "inference/best_10_val_t0.05",  # exp 10 ep 35, one woody class
-            tree / "inference/10_val_t0.05",  # exp 10 ep 45, one woody class
-            tree / "inference/best_5_val_t0.05",  # exp 5, two classes, frozen
+            root / "inference/9_val_cluster_t0.05",  # exp 9 ep 45, backbone trained
         ],
+        # Exps 9, 10 and 5 on the tree row folder, scored with
+        # classes={None: "woody line", 0: "hedge"}:
+        # tree / "inference/9_val_t0.05",  # exp 9 ep 45, hedges only
+        # tree / "inference/best_10_val_t0.05",  # exp 10 ep 35, one woody class
+        # tree / "inference/10_val_t0.05",  # exp 10 ep 45, one woody class
+        # tree / "inference/best_5_val_t0.05",  # exp 5, two classes, frozen
         # Exps 2 to 9, scored with classes={0: "hedge", 1: "tree row"}:
         # root / "inference/best_2_val_cluster_t0.05",  # exp 2, softmax head
         # root / "inference/best_3_val_cluster_t0.05",  # exp 3, focal head
@@ -330,7 +338,7 @@ if __name__ == "__main__":
         # its recall compares with exp 9 and its precision does not: a tree
         # row it draws counts as wrong. Class 1 is left out, because a crop
         # with no tree row scores recall 1.0 and 40% of val crops have none.
-        classes={None: "woody line", 0: "hedge"},
+        classes=None,
         # Written by exps/probe_recreation_crops.py. Missing file just skips
         # the campsite rows.
         recreation_stems=root / "recreation_crops_val_cluster.txt",

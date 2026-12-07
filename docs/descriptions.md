@@ -7,7 +7,7 @@ in `docs/status.md`, lessons in `docs/lesson_learned.md`.
 
 ### Labels
 
-- Hedges: the Top10NL2023 layer `inrichtingselementen_lijn_heg`, 62,415 line features. Tree rows: `inrichtingselementen_lijn_bomenrij`, 266,783 features, class 1 in the tree row dataset. TODO 8 in `docs/status.md` adds the script for these counts.
+- Hedges: the Top10NL2023 layer `inrichtingselementen_lijn_heg`, 62,415 line features. Tree rows: `inrichtingselementen_lijn_bomenrij`, 266,783 features, class 1 in the tree row dataset. TODO 7 in `docs/status.md` adds the script for these counts.
 - What the labels hold and miss, and how old they are: "Labels and data" in `docs/lesson_learned.md`.
 
 ### Aerial images (pdok_dataset3)
@@ -148,6 +148,8 @@ Scoring:
 - `exps/probe_tof_germany.py`: how the model does on German farmland, against the TOF Linear centre lines. Scores only crops that have a line, sweeps the cut-off, runs the null model, splits by region, and says where the drawn length lies: on a label, on another woody class, or near nothing labelled.
 - `exps/probe_tof_germany_figures.py`: draws 6 random German crops with the labels and the drawn lines, to see what the wrong lines lie on.
 - `exps/probe_tof_centre_lines.py`: do the German label lines follow the hedges? Counts the label pieces with and without filling canopy gaps before the polygons are shrunk to centre lines.
+- `exps/probe_semseg_baseline.py`: the segmentation baseline of the paper. Thins the masks of the UNet backbone `semseg_unet/4/best_4.pt` to centre lines, traces them into polylines and scores them like the line model, with the same aggregation as `exps/probe_polyline_pr.py`. Sweeps the mask cut-off and the length below which spurs are pruned.
+- `exps/paper_figure_qualitative.py`: the qualitative figure of the paper: labels, thinned mask and exp 9 on four val crops picked by rule (median F1 overall, among crowded crops and among campsites, and the top tree row crop). Writes the JPEG into the paper repository.
 - `exps/probe_f1_gap_bootstrap.py`: how much an F1 gap between two runs moves only because of which crops are in the val set.
 - `exps/probe_recall_null_model.py`: how much of the recall is luck from drawing many lines. It scores each crop's lines against another crop's labels.
 - `exps/probe_score_quality.py`: what the confidence score ranks by, correctness or straightness.
@@ -159,6 +161,7 @@ Labels:
 - `exps/probe_treeline_overlap.py`: how much of the wrongly drawn length lies on a Top10NL tree row.
 - `exps/probe_recreation_crops.py`: finds the crops inside a campsite or holiday park (Top10NL `functioneel_gebied_vlak`) and writes their stem list, to test an exclusion at scoring time.
 - `exps/probe_image_label_dates.py`: which year the stored crops and the labels come from.
+- `exps/probe_label_year.py`: does scoring against Top10NL2025 instead of 2023 change the score? Builds 2025 labels for the val crops with the functions that made the 2023 ones, after checking that they rebuild the stored 2023 labels exactly.
 - `exps/probe_tree_dataset_stats.py`: what adding tree rows did to the dataset: hedge lines over all crops and over the crops both datasets share, lines per crop, the busiest crop, and whether the hedge labels stayed the same.
 - `exps/probe_tree_class_labels.py`: do the two classes of the tree row dataset sit on the layers they came from?
 - `exps/probe_hedge_tree_confusion.py`: does a two-class model find the hedges but call them tree rows? Tree row recall is counted only on crops that have a tree row.

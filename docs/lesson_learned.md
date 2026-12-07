@@ -13,7 +13,7 @@ details of each run are in `docs/experiments_log.md`.
 
 ## Labels and data
 
-### The photos are from 2025, the labels from 2022
+### The labels are three years older than the photos, and it does not matter
 
 - The crops are 2025 photos. Stored crops differ from a fresh `2025_ortho25`
   download by 5.6 to 13 mean pixel value, against 21 to 41 for
@@ -21,19 +21,21 @@ details of each run are in `docs/experiments_log.md`.
 - Top10NL2023 was revised on 2022 photos ("herzien op basis van luchtfoto
   2022", `BRT_Actualiteitskaart_april_2023.pdf`).
 
-Both from `exps/probe_image_label_dates.py`. So the labels are three years
-older than the photos.
+Both from `exps/probe_image_label_dates.py`.
+
+Newer labels do not change the score. Top10NL2025, revised on 2024 and 2025
+photos, clipped to the same val crops with the same functions and cleaning,
+holds 1.7% less hedge length than the 2023 map, and 99.7% of the 2023 length
+lies within 10 m of a 2025 line. Exp 9 scores F1 0.716 against it and 0.721
+against the 2023 labels, at 10 m and t=0.90 (`exps/probe_label_year.py`). So
+the label year is not what holds the score down. This does not show that the
+map matches the ground in 2025, only that a newer edition would not change
+the numbers.
 
 Do not read the age of a label from the `bronactual` field. It sits in 2014 or
 2015 for 75.3% of the 62,415 hedge features, but it is the date of the source
 used for the last edit, not of the last check. Top10NL is revised for the whole
-country every year, and a feature is only edited when a change is seen. An old
-date means the line was drawn with 2014 accuracy, not that nobody looked at it
-since.
-
-The cheap fix is the 2025 labels. Top10NL2025 was revised on 2024 and 2025
-photos, so it matches the existing crops and needs no new imagery (TODO 3 in
-`docs/status.md`).
+country every year, and a feature is only edited when a change is seen.
 
 ### Top10NL is incomplete by its own rules, so precision is a lower bound
 
@@ -64,27 +66,27 @@ overlapping lines. Merging labelled lines within 10 m of each other removes
 `exps/probe_polyline_pr.py`). The length metric is immune to it anyway.
 Measure an artifact before designing around it.
 
-### A quarter of the false positives are tree rows
+### A fifth of the false positives are tree rows
 
 Training uses only the hedge layer, `inrichtingselementen_lijn_heg`. Tree rows
 are a separate layer, `inrichtingselementen_lijn_bomenrij`, with 266,783
 features against 62,415 hedges. From above a tree row looks much like a hedge,
 so the model draws it, and every metre counts as wrong.
 
-On 300 random val crops, 24.3% of the drawn length that matches no label lies
-within 10 m of a tree row, and only 1.2% near another hedge
-(`exps/probe_treeline_overlap.py`). As a check, 100% of the training labels
-lie on the hedge layer.
+For exp 9 at t=0.90, on all 3,098 val crops, 19.4% of the drawn length that
+matches no label lies within 10 m of a tree row, and only 0.8% near another
+hedge (`exps/probe_treeline_overlap.py`). As a check, 100% of the training
+labels lie on the hedge layer. Exp 2 on a sample of 300 crops gave 24.3%, and
+exp 9 on the same kind of sample 23.9%, so a 300-crop sample moves this share
+by several points; use the full set.
 
-What that is worth, for exp 2 at t=0.95: precision at 10 m is 0.783, so 0.217
-of the drawn length counts as wrong. A quarter of that, 0.243 x 0.217 = 0.053,
-lies on tree rows. Without it, precision would be about 0.836. Exp 5 tried to
-win this by adding tree rows as a second class and did not: hedge precision
-went to 0.777 (`exps/probe_polyline_pr.py`).
+Exp 5 tried to win this back by adding tree rows as a second class and did
+not: hedge precision fell from 0.701 to 0.692 at 10 m
+(`exps/probe_polyline_pr.py`).
 
 Rank a fix by its share of the total, not by how bad the worst examples look.
 The worst crops were campsites (next section), but excluding them moves F1 by
-about 0.01, while tree rows hold a quarter of all unmatched length.
+about 0.01, while tree rows hold a fifth of all unmatched length.
 
 ### The worst crops were campsites, and filtering them out is not worth it
 
@@ -157,7 +159,7 @@ one run each.
 
 So the choice is about which map we want, not about a better model: exp 10 for
 woody lines, exp 9 for hedges. Woody recall also barely falls on crowded crops,
-but no null model was run per crowding bucket, so that is only a hint (TODO 4
+but no null model was run per crowding bucket, so that is only a hint (TODO 3
 in `docs/status.md`).
 
 ### More data buys precision, not recall
@@ -209,6 +211,25 @@ much as the model. Read what the labels count before reading the number as
 how far the model carries.
 
 ## Model and losses
+
+### Lines drawn directly beat masks thinned to lines
+
+The usual way to get lines is to segment pixels and thin the mask. Done with
+the UNet backbone `semseg_unet/4/best_4.pt`, on the same val crops and with
+the same metric, it scores F1 0.542 at 10 m at its best setting, against
+0.721 for exp 9 and 0.640 for exp 1, which used this backbone frozen and
+5,000 crops (`exps/probe_semseg_baseline.py`). So the gain comes from drawing
+lines, not from more data.
+
+- The thinned masks break hedges into pieces: 15.7 lines per crop against
+  2.14 labelled and 3.33 drawn by exp 9. For length per parcel that does not
+  matter, for connectivity it does.
+- The sweep is flat. Twenty settings of mask cut-off and spur pruning give F1
+  0.515 to 0.542, so the baseline is not held back by a badly chosen setting.
+- The gap is largest on quiet crops and gone on the most crowded ones: F1
+  0.588 for the masks against 0.582 for exp 9 on crops with seven or more
+  hedges. The line model's weak spot, crowded crops, is where a mask does as
+  well.
 
 ### Only the ordered point loss teaches point order
 
