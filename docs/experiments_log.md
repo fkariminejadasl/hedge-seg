@@ -261,6 +261,10 @@ bbox 3900/903.
   Each probe also wrote its full output next to the run, as
   `probe_*_exp9.txt` in `pdok_dataset3_polylines`.
 
+  Inference speed (`exps/probe_inference_speed.py`, laptop GPU RTX PRO 3000,
+  160 val crops): exp 9 19.8 ms per crop; the mask baseline 18.7 ms on the
+  GPU and 49.3 ms of thinning and tracing on one CPU process, 68.0 ms in all.
+
   Paper figure (`exps/paper_figure_qualitative.py`): labels, thinned mask and
   exp 9 on pos_012092, pos_006763, pos_012833 and pos_028656, written to
   `hedge-geom-paper/fig/qualitative.jpg`.

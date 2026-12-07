@@ -151,6 +151,7 @@ Scoring:
 - `exps/probe_semseg_baseline.py`: the segmentation baseline of the paper. Thins the masks of the UNet backbone `semseg_unet/4/best_4.pt` to centre lines, traces them into polylines and scores them like the line model, with the same aggregation as `exps/probe_polyline_pr.py`. Sweeps the mask cut-off and the length below which spurs are pruned.
 - `exps/paper_figure_overview.py`: panel (a) of the paper's overview figure: for the crop `pos_012092`, the Top10NL hedges in a 1 km window with the sampled point and the crop, the crop with its clipped hedges, and the 20-point targets. Writes the JPEG into the paper repository.
 - `exps/paper_figure_qualitative.py`: the qualitative figure of the paper: labels, thinned mask and exp 9 on four val crops picked by rule (median F1 overall, among crowded crops and among campsites, and the top tree row crop). Writes the JPEG into the paper repository.
+- `exps/probe_inference_speed.py`: inference time per crop of exp 9 and of the thinned-mask baseline (UNet forward pass on the GPU, then thinning and tracing on one CPU process), on the same GPU and val crops. For the paper's supplementary material.
 - `exps/probe_f1_gap_bootstrap.py`: how much an F1 gap between two runs moves only because of which crops are in the val set.
 - `exps/probe_recall_null_model.py`: how much of the recall is luck from drawing many lines. It scores each crop's lines against another crop's labels.
 - `exps/probe_score_quality.py`: what the confidence score ranks by, correctness or straightness.
