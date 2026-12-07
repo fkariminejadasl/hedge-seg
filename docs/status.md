@@ -203,7 +203,8 @@ In the order suggested:
 
 For the paper:
 
-- **Box loss on the exp 9 recipe: exp 11, set up 2026-12-07.** The paper
+- **Box loss on the exp 9 recipe: exp 11, job 30313435, started 2026-12-07
+  13:16, about 13 h.** The paper
   says the box, length and direction losses hold zigzags in place, but that
   was seen on the DINOv3 models, not measured on the current one. Score it
   like exp 9 once it ends. The cluster account ends on 2027-01-08, so copy its
