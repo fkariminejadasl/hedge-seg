@@ -100,6 +100,8 @@ A test set from outside the Netherlands, never trained on. Results in `docs/stat
 
 - `scripts/data/build_pdok_wms_dataset.py`: entry point for the PDOK WMS data-generation workflow in `hedge_seg.pdok_training_data`. Asks for the fixed layer `2025_ortho25`, the photos of pdok_dataset2 and 3, not `Actueel_ortho25`, which changes with each new flight. A rebuild still does not give back the stored images byte for byte (`exps/probe_image_label_dates.py`), so the stored images are the dataset.
 
+- `scripts/data/build_pdok_test_dataset.py`: builds the test set, `pdok_test` and `pdok_test_polylines/polylines/test`: 3,000 new hedge-centred PDOK crops in the val blocks of the split, overlapping no pdok_dataset3 crop and no other test crop (asserted), labels cleaned like the val labels. Stage verify checks that a rebuild gives the same crops, to the pixel, so the test set is rebuilt rather than backed up.
+
 - `scripts/data/convert_pdok_polylines_to_yolo_bbox.py`: converts the generated JSON/polyline dataset into an Ultralytics detection dataset. Each polyline is converted to one normalized YOLO bounding box row.
 
 - `scripts/data/convert_pdok_polylines_to_yolo_seg.py`: converts the generated JSON/polyline dataset into an Ultralytics segmentation dataset. Each polyline is buffered into a thin polygon mask and written as a normalized YOLO segmentation row.
@@ -157,7 +159,7 @@ Scoring:
 - `exps/probe_duplicate_lines.py`: line non-maximum suppression (`line_nms_indices`) and what it does to F1, self-overlap and the drawn length per crop, on exps 9, 11 and 2.
 - `exps/make_nms_runs.py`: writes `<run>_nms` next to each inference run, the same run after line NMS per class, so every probe scores the model as it is now reported.
 - `exps/paper_tables.py`: every number of the paper's tables and analyses on the NMS runs, each run at its own best cut-off, in one run; output kept as `pdok_dataset3_polylines/paper_tables_nms.txt`.
-- `exps/probe_test_set.py`: a fresh test set: 3,000 new crops in the val blocks that overlap no existing crop (asserted), and the paper's models scored on it once at the settings fixed on the val crops: exps 9, 1 and 11 after line NMS, and the thinned mask. Stages build, infer, baseline and score.
+- `exps/probe_test_set.py`: scores the paper's models once on the test set of `scripts/data/build_pdok_test_dataset.py`, at the settings fixed on the val crops: exps 9, 1 and 11 after line NMS, and the thinned mask. Stages infer, baseline and score.
 - `exps/probe_f1_gap_bootstrap.py`: how much an F1 gap between two runs moves only because of which crops are in the val set.
 - `exps/probe_recall_null_model.py`: how much of the recall is luck from drawing many lines. It scores each crop's lines against another crop's labels.
 - `exps/probe_score_quality.py`: what the confidence score ranks by, correctness or straightness.

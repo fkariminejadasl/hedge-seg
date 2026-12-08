@@ -128,7 +128,8 @@ against 68% on the Dutch val crops.
   - One woody class gives the best woody line map (exp 10).
 - Test set, 2026-12-08: 3,000 new crops, no overlap with any existing crop.
   Exp 9 after NMS scores F1 0.755 at 10 m and the thinned mask 0.528, at the
-  settings fixed on val (`exps/probe_test_set.py`).
+  settings fixed on val (built by `scripts/data/build_pdok_test_dataset.py`,
+  scored by `exps/probe_test_set.py`).
 - Paper checks, 2026-12-07, no training:
   - The thinned UNet masks score F1 0.542 at 10 m against 0.721 for exp 9
     (Results above).
