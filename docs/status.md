@@ -205,9 +205,9 @@ For the paper:
 
 - **Box loss on the exp 9 recipe: exp 11, scored 2026-12-08.** It raises F1
   (0.737 against 0.721 at 10 m, 0.641 against 0.581 at 5 m) but bends the
-  lines far from the labels (straightness 0.743 against 0.909). Next: a
-  committed figure of exp 9 against exp 11, and a redundancy measure, before
-  the paper uses it (exp 11 entry of `docs/experiments_log.md`). It timed out
+  lines far from the labels (straightness 0.743 against 0.909). The figure
+  `exps/figure_exp9_vs_exp11.py` shows lines folding back. Next: a
+  redundancy measure, before the paper uses it (exp 11 entry of `docs/experiments_log.md`). It timed out
   at epoch 44, so `best_11.pt` (epoch 40) is the result. The paper
   says the box, length and direction losses hold zigzags in place, but that
   was seen on the DINOv3 models, not measured on the current one. Score it

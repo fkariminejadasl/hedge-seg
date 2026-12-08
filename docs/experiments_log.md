@@ -227,9 +227,10 @@ bbox 3900/903.
   no measurable effect, and +0.016 is inside that. The 5 m gain, +0.060, is
   not. The geometry is far from the labels, so the length metric is likely
   rewarding lines that fold back over a hedge, which add matched length.
-  A look at four val crops, not yet in a committed figure, showed lines
-  folding back and zigzagging along tree rows. Next: a committed figure,
-  and a measure of redundant length, as in Wiedemann et al. 1998.
+  `exps/figure_exp9_vs_exp11.py` draws both on the four crops of the paper
+  figure: exp 11 lines run back and forth over the tree rows of pos_012833,
+  and on all four crops its F1 is lower than exp 9's. Next: a measure of
+  redundant length, as in Wiedemann et al. 1998, so the score sees this.
 
 - 11 setup, 2026-12-07, branch `box_loss_ablation`. Exp 9 with the box loss
   on: `loss_bbox=2.0` and `loss_bbox_giou=2.0`, the criterion defaults. The
