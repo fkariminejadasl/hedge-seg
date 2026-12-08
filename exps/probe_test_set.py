@@ -25,6 +25,17 @@ in infer mode, then line NMS), "baseline" (the UNet masks, thinned), "score".
     PYTHONPATH=. /home/fatemeh/miniconda3/envs/hedge/bin/python \\
         exps/probe_test_set.py
 
+Rebuilding (2026-12-08): the "build" stage alone (about 2 min) remakes
+`pdok_test` and its labels. It reads the 3,000 centres from the committed
+exps/probe_test_set_crops.csv and downloads them again; without the list it
+samples them again from the seed. "verify" checked both ways on 2026-12-08:
+sampling again gave exactly the listed centres, and 30 crops downloaded
+again were identical in every pixel to the stored ones, with identical
+labels. So the test set need not be backed up, as long as PDOK serves the
+`2025_ortho25` layer and the Top10NL2023 hedge shapefile and the
+pdok_dataset3 labels (for the overlap check) are at hand. The other stages
+then remake the inference runs and the scores (about 10 min).
+
 Results (2026-12-08). Build: 3,000 centres from 239,757 draws, all 3,000
 downloaded; the checks found 0 overlaps with pdok_dataset3, 0 between test
 crops and 0 crops in a train block. 4,113 lines after cleaning, 1.37 per crop
@@ -53,6 +64,7 @@ from pathlib import Path
 
 import numpy as np
 from omegaconf import OmegaConf
+from PIL import Image
 from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -126,7 +138,14 @@ def build(cfg):
     gdf = pdok.prepare_hedge_gdf(cfg["hedge_shp"], "EPSG:28992")
     old = existing_centers(cfg["old_label_dir"])
     print(f"{len(old)} existing crops to stay clear of")
-    centers = sample_centers(gdf, old, cfg)
+    listed = Path(cfg["centres_csv"])
+    if listed.exists():
+        # Rebuild: the committed list pins the boxes.
+        rows = [line.split(",") for line in listed.read_text().split()[1:]]
+        centers = np.array([[float(x), float(y)] for _, x, y in rows])
+        print(f"{len(centers)} centres read from {listed}")
+    else:
+        centers = sample_centers(gdf, old, cfg)
 
     paths = ensure_dirs(out)
     wms = OmegaConf.create(
@@ -188,6 +207,78 @@ def build(cfg):
         )
         n_lines += len(polylines)
     print(f"{n_lines} test polylines after cleaning, in {poly_dir}")
+    write_centre_list(cfg)
+
+
+def stored_centers(cfg):
+    """Stem and centre of every stored test crop, from its label JSON."""
+    out = []
+    for path in sorted((Path(cfg["test_dir"]) / "labels").glob("test_*.json")):
+        out.append((path.stem, *json.loads(path.read_text())["center_world"]))
+    return out
+
+
+def write_centre_list(cfg):
+    """The committed list of the test crops, so the boxes stay pinned."""
+    rows = stored_centers(cfg)
+    lines = ["stem,x,y"] + [f"{stem},{x:.6f},{y:.6f}" for stem, x, y in rows]
+    Path(cfg["centres_csv"]).write_text("\n".join(lines) + "\n")
+    print(f"{len(rows)} test crops written to {cfg['centres_csv']}")
+
+
+def verify(cfg):
+    """
+    Can the test set be rebuilt from code? Samples the centres again and
+    compares them with the committed list, then downloads `n_verify` crops
+    again into a scratch folder and compares their pixels with the stored ones.
+    """
+    listed = [
+        line.split(",") for line in Path(cfg["centres_csv"]).read_text().split()[1:]
+    ]
+    listed = np.array([[float(x), float(y)] for _, x, y in listed])
+    gdf = pdok.prepare_hedge_gdf(cfg["hedge_shp"], "EPSG:28992")
+    again = sample_centers(gdf, existing_centers(cfg["old_label_dir"]), cfg)
+    same = again.shape == listed.shape and np.allclose(again, listed, atol=1e-6)
+    print(f"sampling again gives the listed centres: {same}")
+
+    scratch = Path(cfg["verify_dir"])
+    paths = ensure_dirs(scratch)
+    wms = OmegaConf.create(
+        dict(
+            chip_size_m=2 * HALF,
+            out_size_px=1000,
+            layer_name="2025_ortho25",
+            image_format="image/jpeg",
+            timeout=120,
+            min_len_px=10.0,
+            crs="EPSG:28992",
+        )
+    )
+    pdok.init_worker(gdf)
+    stems = stored_centers(cfg)[: cfg["n_verify"]]
+    n_same, diffs = 0, []
+    for stem, x, y in stems:
+        result = pdok.build_one_sample((stem, x, y, wms))
+        if result is None:
+            print(f"  {stem}: download failed")
+            continue
+        _, img, label_obj = result
+        save_chip(paths, stem, img, label_obj, mask=None)
+        new = np.asarray(Image.open(scratch / "images" / f"{stem}.png"), dtype=float)
+        old = np.asarray(
+            Image.open(Path(cfg["test_dir"]) / "images" / f"{stem}.png"), dtype=float
+        )
+        diff = np.abs(new - old).mean()
+        diffs.append(diff)
+        n_same += diff == 0
+        old_label = json.loads(
+            (Path(cfg["test_dir"]) / "labels" / f"{stem}.json").read_text()
+        )
+        assert old_label["polylines_px"] == label_obj["polylines_px"], stem
+    print(
+        f"downloaded again: {len(diffs)} crops, {n_same} identical in every pixel, "
+        f"mean abs pixel difference {np.mean(diffs):.3f}; labels identical"
+    )
 
 
 def infer_cfg(cfg, ckpt):
@@ -311,9 +402,15 @@ def score_all(cfg):
 
 def main(cfg):
     for stage in cfg["stages"]:
-        {"build": build, "infer": infer, "baseline": baseline, "score": score_all}[
-            stage
-        ](cfg)
+        stages = {
+            "build": build,
+            "infer": infer,
+            "baseline": baseline,
+            "score": score_all,
+            "list": write_centre_list,
+            "verify": verify,
+        }
+        stages[stage](cfg)
 
 
 if __name__ == "__main__":
@@ -334,6 +431,11 @@ if __name__ == "__main__":
         polyline_dir=DATA_ROOT / "pdok_test_polylines/polylines/test",
         inference_dir=DATA_ROOT / "pdok_test_polylines/inference",
         num_workers=8,
+        # The committed list of the 3,000 test crops (stem, centre in RD New),
+        # written by the build stage; "verify" checks a rebuild against it.
+        centres_csv=Path(__file__).resolve().parent / "probe_test_set_crops.csv",
+        verify_dir=Path("/home/fatemeh/Downloads/hedge/claude/test_set_verify"),
+        n_verify=30,
         # name: (checkpoint, cut-off fixed on val after NMS)
         models={
             "exp 9, ours": (CLUSTER_EXP_ROOT / "detr_unet_polyline/9/9.pt", 0.95),
