@@ -46,6 +46,12 @@ docs/experiments_log.md.
   but it draws 5.76 lines per crop against 3.33;
   exps/probe_recall_null_model.py shows the skill did not change. Exp 9 and
   exp 5 reproduce their recorded hedge numbers on this folder.
+- Exp 11 (exp 9 with the box loss on, `best_11.pt`, epoch 40: the job timed
+  out in epoch 44) at t=0.90: F1 0.641 / 0.737 / 0.778 at 5 / 10 / 15 m, P
+  0.755 and R 0.720 at 10 m, against exp 9's 0.581 / 0.721 / 0.779. But the
+  lines changed shape: 2.40 per crop against 3.33, straightness 0.743 against
+  0.933, bent < 0.85 0.546 against 0.123 (labels 0.909 and 0.220), median
+  length 154 m against 106 m. Higher F1 here does not mean better lines.
 - Exp 9 by crowding and campsites, t=0.90, 10 m: recall 0.819 / 0.680 /
   0.617 / 0.519 on crops with 1 / 2-3 / 4-6 / 7+ labelled hedges, F1 0.759 /
   0.699 / 0.657 / 0.582. Campsite crops F1 0.628 against 0.732 on the rest.
@@ -309,6 +315,7 @@ if __name__ == "__main__":
         # label classes, and exp 9 was inferred there again to compare.
         run_dirs=[
             root / "inference/9_val_cluster_t0.05",  # exp 9 ep 45, backbone trained
+            root / "inference/best_11_val_t0.05",  # exp 11 ep 40, exp 9 + box loss
         ],
         # Exps 9, 10 and 5 on the tree row folder, scored with
         # classes={None: "woody line", 0: "hedge"}:

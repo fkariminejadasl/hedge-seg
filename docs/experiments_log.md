@@ -207,6 +207,30 @@ bbox 3900/903.
 
 ## detr_unet_polyline (ResNet18-UNet backbone, image input)
 
+- 11 scored, 2026-12-08. **The box loss raises the length F1 and bends the
+  lines.** The job hit its 18 h limit in epoch 44: epochs took 24:25 against
+  17:07 for exp 9, because the box and GIoU terms also enter the matching.
+  Only `best_11.pt`, epoch 40 (lowest eval loss), exists. Copied to the
+  laptop, identical by checksum. Inferred on the laptop at t=0.05 into
+  `pdok_dataset3_polylines/inference/best_11_val_t0.05`.
+
+  At t=0.90 (`exps/probe_polyline_pr.py`, output kept as
+  `pdok_dataset3_polylines/probe_polyline_pr_exp11.txt`):
+
+  | run           | F1 5 m | F1 10 m | F1 15 m | lines/crop | straightness | bent < 0.85 |
+  | ------------- | ------ | ------- | ------- | ---------- | ------------ | ----------- |
+  | exp 9, ep 45  | .581   | .721    | .779    | 3.33       | .933         | .123        |
+  | exp 11, ep 40 | .641   | .737    | .778    | 2.40       | .743         | .546        |
+  | labels        |        |         |         | 2.14       | .909         | .220        |
+
+  The rule written before the run said within 0.02 of 0.721 at 10 m means
+  no measurable effect, and +0.016 is inside that. The 5 m gain, +0.060, is
+  not. The geometry is far from the labels, so the length metric is likely
+  rewarding lines that fold back over a hedge, which add matched length.
+  A look at four val crops, not yet in a committed figure, showed lines
+  folding back and zigzagging along tree rows. Next: a committed figure,
+  and a measure of redundant length, as in Wiedemann et al. 1998.
+
 - 11 setup, 2026-12-07, branch `box_loss_ablation`. Exp 9 with the box loss
   on: `loss_bbox=2.0` and `loss_bbox_giou=2.0`, the criterion defaults. The
   second also adds a GIoU term of 2.0 to the matching cost. Everything else is

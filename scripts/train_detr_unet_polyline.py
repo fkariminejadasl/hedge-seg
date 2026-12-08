@@ -2707,7 +2707,8 @@ if __name__ == "__main__":
         # links both label classes into gt/, so a one-class model is scored
         # there as a woody line model; the hedges folder is
         # pdok_dataset3_polylines/polylines/val.
-        infer_ckpt=CLUSTER_EXP_ROOT / "detr_unet_polyline/11/11.pt",
+        # Exp 11 timed out in epoch 44 (18 h limit), so there is no 11.pt.
+        infer_ckpt=CLUSTER_EXP_ROOT / "detr_unet_polyline/11/best_11.pt",
         # infer_ckpt=CLUSTER_EXP_ROOT / "detr_unet_polyline/10/10.pt",
         # infer_ckpt=CLUSTER_EXP_ROOT / "detr_unet_polyline/10/best_10.pt",
         # infer_ckpt=CLUSTER_EXP_ROOT / "detr_unet_polyline/9/9.pt",
