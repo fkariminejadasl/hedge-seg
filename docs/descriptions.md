@@ -157,6 +157,7 @@ Scoring:
 - `exps/probe_duplicate_lines.py`: line non-maximum suppression (`line_nms_indices`) and what it does to F1, self-overlap and the drawn length per crop, on exps 9, 11 and 2.
 - `exps/make_nms_runs.py`: writes `<run>_nms` next to each inference run, the same run after line NMS per class, so every probe scores the model as it is now reported.
 - `exps/paper_tables.py`: every number of the paper's tables and analyses on the NMS runs, each run at its own best cut-off, in one run; output kept as `pdok_dataset3_polylines/paper_tables_nms.txt`.
+- `exps/probe_test_set.py`: a fresh test set: 3,000 new crops in the val blocks that overlap no existing crop (asserted), and the paper's models scored on it once at the settings fixed on the val crops: exps 9, 1 and 11 after line NMS, and the thinned mask. Stages build, infer, baseline and score.
 - `exps/probe_f1_gap_bootstrap.py`: how much an F1 gap between two runs moves only because of which crops are in the val set.
 - `exps/probe_recall_null_model.py`: how much of the recall is luck from drawing many lines. It scores each crop's lines against another crop's labels.
 - `exps/probe_score_quality.py`: what the confidence score ranks by, correctness or straightness.
