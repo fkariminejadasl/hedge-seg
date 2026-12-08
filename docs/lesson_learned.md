@@ -356,6 +356,29 @@ Training still saves `best_<n>.pt` at the lowest eval loss, so score `<n>.pt`
 too. And compare runs crop by crop, never by a total or a plain mean, because
 too many lines on one crop and too few on another cancel out.
 
+### The model draws a second line on many hedges, unseen by the length metric
+
+The length metric scores length near a label, so two lines on one hedge both
+count as precise. At t=0.90 a third of what exp 9 draws (0.328 of its length)
+lies within 5 m of other drawn length, against 1% for the labels, and it
+draws 1.36 times the labelled length on a typical crop
+(`exps/probe_redundancy.py`, `exps/probe_duplicate_lines.py`). A sum of line
+length per parcel would then count many hedges twice.
+
+- Line non-maximum suppression fixes it: lines by score, drop one when half
+  of it lies within 5 m of a line already kept. Self-overlap falls to 0.062
+  and the drawn length to 1.04 times the labels, for 0.017 F1 at 10 m
+  (`exps/probe_duplicate_lines.py`). From 2026-12-08 every run is scored
+  after NMS: `exps/make_nms_runs.py` writes `<run>_nms`, and
+  `exps/paper_tables.py` scores them.
+- NMS shifts the best cut-off up, from 0.90 to 0.95 for exp 9. Sweep again.
+- Do not use the redundancy of road extraction for this. A line that ends in
+  the middle of a hedge leaves up to r of label matched beyond its end, so
+  many short lines push redundancy below 0 and few long ones push it up. The
+  self-overlap of the drawn lines needs no labels and reads directly.
+- NMS cannot remove a fold, which lies within one line. That is the box loss
+  failure (exp 11): after NMS its self-overlap stays at 0.175.
+
 ### Pairing lines one to one is the wrong metric
 
 The obvious detection metric pairs each drawn line with one labelled line, the

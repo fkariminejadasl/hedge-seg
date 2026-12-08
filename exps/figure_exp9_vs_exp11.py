@@ -11,13 +11,13 @@ folds back on itself shows.
     PYTHONPATH=. /home/fatemeh/miniconda3/envs/hedge/bin/python \\
         exps/figure_exp9_vs_exp11.py
 
-Seen (2026-12-08). F1 at 10 m per crop, exp 9 against exp 11: typical
-pos_012092 0.71 against 0.52, crowded pos_006763 0.54 against 0.25, tree row
-pos_012833 0.34 against 0.29, campsite pos_028656 0.59 against 0.57. On the
-tree row crop exp 11 draws lines that run back and forth over the same rows.
-On the typical crop it leaves out the upper hedge that exp 9 draws. So on
-these four crops exp 11 is worse, although its F1 over all val crops is
-higher.
+Seen (2026-12-08, after line NMS, exp 9 at t=0.95 and exp 11 at t=0.90, on
+the crops the qualitative figure picks from the NMS run): exp 11 zigzags and
+runs back and forth over the same hedge on the crowded crop pos_020385 and
+the campsite crop pos_015370. Per crop F1 at 10 m, exp 9 against exp 11:
+0.69 / 0.86, 0.49 / 0.44, 0.38 / 0.71, 0.55 / 0.39. Before NMS, on the
+earlier crops, the folds showed most on the tree row crop pos_012833. Writes
+the paper's supplementary figure, fig/box_loss.jpg.
 """
 
 import sys
@@ -42,11 +42,12 @@ from hedge_seg.visualization import CLASS_COLORS  # noqa: E402
 
 
 def main(cfg):
-    runs = {name: load_run(path) for name, path in cfg["runs"].items()}
+    runs = {name: load_run(path) for name, (path, _) in cfg["runs"].items()}
+    thresh = {name: t for name, (_, t) in cfg["runs"].items()}
     by_name = {name: {it["stem"]: it for it in items} for name, items in runs.items()}
     rows_by_name = {}
     for name, items in runs.items():
-        rows = score(items, score_thresh=cfg["thresh"])
+        rows = score(items, score_thresh=thresh[name])
         for r in rows:
             r["f1"] = crop_f1(r["p10"], r["r10"])
         rows_by_name[name] = {r["stem"]: r for r in rows}
@@ -61,7 +62,7 @@ def main(cfg):
         panels = [(by_name[first][stem]["gt"], None)]
         for name in runs:
             item = by_name[name][stem]
-            lines = item["pred"][item["scores"] >= cfg["thresh"]]
+            lines = item["pred"][item["scores"] >= thresh[name]]
             panels.append((lines, rows_by_name[name][stem]["f1"]))
         for row, (lines, f1_value) in enumerate(panels):
             ax = axes[row, col]
@@ -96,17 +97,18 @@ def main(cfg):
 if __name__ == "__main__":
     root = DATA_ROOT / "pdok_dataset3_polylines"
     cfg = dict(
+        # After line NMS (exps/make_nms_runs.py), each at its best cut-off
+        # (exps/paper_tables.py).
         runs={
-            "Exp 9, no box loss": root / "inference/9_val_cluster_t0.05",
-            "Exp 11, box loss": root / "inference/best_11_val_t0.05",
+            "Ours": (root / "inference/9_val_cluster_t0.05_nms", 0.95),
+            "Ours + box loss": (root / "inference/best_11_val_t0.05_nms", 0.90),
         },
-        thresh=0.90,
         image_dir=DATA_ROOT / "pdok_dataset3/images",
         # The crop rule of exps/paper_figure_qualitative.py, on the first run.
         campsite_stems=root / "recreation_crops_val_cluster.txt",
-        treeline_ids=root / "treeline_crops_exp9.txt",
-        out_path=root / "figures/exp9_vs_exp11.jpg",
-        figsize=(10.0, 7.8),
-        dpi=150,
+        treeline_ids=root / "treeline_crops_exp9_nms.txt",
+        out_path=Path("/home/fatemeh/dev/hedge-geom-paper/fig/box_loss.jpg"),
+        figsize=(7.0, 5.5),  # inches; the ICCV text width is about 6.9
+        dpi=300,
     )
     main(cfg)

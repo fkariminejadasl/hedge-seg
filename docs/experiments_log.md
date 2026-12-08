@@ -207,6 +207,26 @@ bbox 3900/903.
 
 ## detr_unet_polyline (ResNet18-UNet backbone, image input)
 
+- paper eval, 2026-12-08, laptop, no training. Branch `paper_eval`.
+  **The model draws a second line on many hedges; line NMS removes them.**
+
+  - `exps/probe_redundancy.py`: self-overlap within 5 m at t=0.90, exp 9
+    0.328, exp 11 0.355, exp 2 0.342, labels 0.010, thinned mask 0.238.
+    Redundancy (Wiedemann et al.) tried and rejected: line ends bias it.
+  - `exps/probe_duplicate_lines.py`: line NMS (5 m, half covered) on exp 9 at
+    t=0.90: F1 0.721 to 0.704, self-overlap 0.328 to 0.062, drawn length 1.36
+    to 1.04 times the labels.
+  - `exps/make_nms_runs.py` wrote `<run>_nms` for the 12 inference runs of the
+    paper (the gt links point at the same labels). `exps/paper_tables.py`
+    scored them all, 27 min on one process; output kept as
+    `pdok_dataset3_polylines/paper_tables_nms.txt`. Headline: exp 9 F1 0.710
+    at t=0.95 (the best cut-off moved up from 0.90), exp 11 0.728 at t=0.90
+    with self-overlap 0.175, thinned mask 0.542 (0.539 with NMS by length),
+    exp 10 woody 0.703.
+  - The figures were remade on the NMS runs; the crop rule picked new crops
+    (`exps/paper_figure_qualitative.py` docstring). Inference with NMS: 20.0
+    ms per crop, NMS 0.2 ms of it (`exps/probe_inference_speed.py`).
+
 - 11 scored, 2026-12-08. **The box loss raises the length F1 and bends the
   lines.** The job hit its 18 h limit in epoch 44: epochs took 24:25 against
   17:07 for exp 9, because the box and GIoU terms also enter the matching.

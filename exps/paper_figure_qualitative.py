@@ -20,16 +20,20 @@ crop is printed in its panel. Writes a JPEG into the paper repository.
     PYTHONPATH=. /home/fatemeh/miniconda3/envs/hedge/bin/python \\
         exps/paper_figure_qualitative.py
 
-Crops chosen (2026-12-07), F1 at 10 m of the thinned mask and of exp 9:
+Crops chosen (2026-12-08, exp 9 after line NMS at t=0.95), F1 at 10 m of the
+thinned mask and of exp 9:
 
-- typical pos_012092: 4 labelled lines, mask 10 lines F1 0.67, exp 9 3
-  lines F1 0.71
-- crowded pos_006763: 12 labelled, mask 50 lines F1 0.25, exp 9 8 lines F1
-  0.54
-- tree row pos_012833: 4 labelled, mask 30 lines F1 0.38, exp 9 15 lines F1
-  0.34; both draw the tree rows in the fields, which the hedge layer lacks
-- campsite pos_028656: 2 labelled, mask 23 lines F1 0.48, exp 9 1 line F1
-  0.59
+- typical pos_023580: 1 labelled line, mask 33 lines F1 0.00, exp 9 2 lines
+  F1 0.69
+- crowded pos_020385: 9 labelled, mask 56 lines F1 0.49, exp 9 5 lines F1
+  0.49
+- tree row pos_027152: 3 labelled, mask 37 lines F1 0.50, exp 9 3 lines F1
+  0.38
+- campsite pos_015370: 3 labelled, mask 26 lines F1 0.59, exp 9 2 lines F1
+  0.55
+
+The 2026-12-07 version, on exp 9 without NMS at t=0.90, chose pos_012092,
+pos_006763, pos_012833 and pos_028656.
 """
 
 import sys
@@ -145,13 +149,14 @@ def main(cfg):
 if __name__ == "__main__":
     root = DATA_ROOT / "pdok_dataset3_polylines"
     cfg = dict(
-        run_dir=root / "inference/9_val_cluster_t0.05",  # exp 9 ep 45
-        thresh=0.90,
+        # exp 9 ep 45 after line NMS (exps/make_nms_runs.py), at its best cut-off.
+        run_dir=root / "inference/9_val_cluster_t0.05_nms",
+        thresh=0.95,
         image_dir=DATA_ROOT / "pdok_dataset3/images",
         mask_lines_dir=root / "inference/semseg4_val/lines",
         mask_setting="t0.1_m0",  # best of exps/probe_semseg_baseline.py
         campsite_stems=root / "recreation_crops_val_cluster.txt",
-        treeline_ids=root / "treeline_crops_exp9.txt",
+        treeline_ids=root / "treeline_crops_exp9_nms.txt",
         out_path=Path("/home/fatemeh/dev/hedge-geom-paper/fig/qualitative.jpg"),
         figsize=(7.0, 5.5),  # inches; the ICCV text width is about 6.9
         dpi=300,

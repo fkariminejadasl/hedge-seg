@@ -19,15 +19,16 @@ batches. Per-crop times are the batch time divided by the batch size.
     PYTHONPATH=. /home/fatemeh/miniconda3/envs/hedge/bin/python \\
         exps/probe_inference_speed.py
 
-Results (2026-12-07, laptop GPU RTX PRO 3000 Blackwell, 12 GB, 160 val crops;
-two runs agree within 0.3 ms):
+Results (2026-12-08, laptop GPU RTX PRO 3000 Blackwell, 12 GB, 160 val crops;
+the run of 2026-12-07 agrees within 1 ms):
 
-- Line model, exp 9: 19.8 ms per crop at batch 1 and at batch 8, including
-  the copy to the GPU and the score cut-off.
-- Mask baseline: the UNet forward pass 17.5 to 18.7 ms per crop, then the
-  thinning and tracing 49.3 ms per crop on one CPU process, so about 67 ms
-  per crop on one process, 3.4 times the line model. The CPU part spreads
-  over cores; exps/probe_semseg_baseline.py runs it on 8 processes.
+- Line model, exp 9: 19.8 ms per crop at batch 8 (19.7 at batch 1),
+  including the copy to the GPU and the score cut-off, plus 0.2 ms of line
+  NMS on one CPU process: 20.0 ms in all.
+- Mask baseline: the UNet forward pass 18.4 ms per crop at batch 8 (17.3 at
+  batch 1), then thinning and tracing 48.2 ms on one CPU process: 66.6 ms,
+  3.3 times the line model. The CPU part spreads over cores;
+  exps/probe_semseg_baseline.py runs it on 8 processes.
 - 1,000 km2 is 16,000 crops of 250 m, about 5.3 min for the line model on
   this GPU. Peak GPU memory with both models loaded at batch 8: 4.17 GB.
 - The baseline gives 15.7 lines per crop here, as in
@@ -48,9 +49,12 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "exps"))
 
 import train_detr_unet_polyline as t  # noqa: E402
+from probe_duplicate_lines import line_nms  # noqa: E402
+from probe_polyline_pr import load_run  # noqa: E402
 from probe_semseg_baseline import mask_to_lines  # noqa: E402
 from train_semseg_unet_resnet18 import ResNet18UNet  # noqa: E402
 
+from hedge_seg.metrics import meters_to_px  # noqa: E402
 from hedge_seg.paths import CLUSTER_EXP_ROOT, DATA_ROOT  # noqa: E402
 
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
@@ -169,6 +173,20 @@ def main(cfg):
         f"per crop ({len(maps)} crops, {n_lines / len(maps):.1f} lines per crop)"
     )
 
+    # The line model's only post-processing, line NMS (exps/make_nms_runs.py),
+    # on one CPU process, on the stored exp 9 lines of the same crops.
+    items = {it["stem"]: it for it in load_run(cfg["line_run_dir"])}
+    start = time.perf_counter()
+    for stem in stems:
+        item = items[stem]
+        keep = item["scores"] >= cfg["line_thresh"]
+        if keep.any():
+            line_nms(
+                list(item["pred"][keep]), item["scores"][keep], meters_to_px(5), 0.5
+            )
+    s_nms = (time.perf_counter() - start) / len(stems)
+    print(f" line NMS on the CPU, one process: {s_nms * 1000:.1f} ms per crop")
+
 
 if __name__ == "__main__":
     root = DATA_ROOT / "pdok_dataset3_polylines"
@@ -181,5 +199,8 @@ if __name__ == "__main__":
         pad_to=1024,
         batch_sizes=[1, 8],  # 16 does not fit the laptop's 12 GB GPU
         n_warmup=2,  # batches
+        # Stored exp 9 lines, for timing line NMS at the reported cut-off.
+        line_run_dir=root / "inference/9_val_cluster_t0.05",
+        line_thresh=0.95,
     )
     main(cfg)

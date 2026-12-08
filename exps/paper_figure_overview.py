@@ -1,8 +1,8 @@
 """
 Panel (a) of the paper's overview figure: how one training sample is made.
 
-Three panels for one val crop, the "typical" crop of the qualitative figure
-(exps/paper_figure_qualitative.py), so the two figures show the same place:
+Three panels for one val crop with four crossing hedges, pos_012092, which
+was the typical crop of the qualitative figure before line NMS:
 
 1. the Top10NL hedge layer in a 1 km window, with the 250 m crop and the point
    sampled on a hedge that centres it (`center_world` of the label JSON)
@@ -115,7 +115,7 @@ def main(cfg):
 
 if __name__ == "__main__":
     cfg = dict(
-        stem="pos_012092",  # the "typical" crop of exps/paper_figure_qualitative.py
+        stem="pos_012092",  # a val crop with four crossing hedges
         label_dir=DATA_ROOT / "pdok_dataset3/labels",
         image_dir=DATA_ROOT / "pdok_dataset3/images",
         target_dir=DATA_ROOT / "pdok_dataset3_polylines/polylines/val",

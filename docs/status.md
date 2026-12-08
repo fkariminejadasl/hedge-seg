@@ -6,9 +6,20 @@ Where the project stands now. The details of each run are in
 
 ## Best models
 
-- Hedges: exp 9, `9.pt`, at score cut-off 0.90. Hedge F1 0.721 at 10 m.
-- Woody lines, hedges and tree rows as one class: exp 10, `10.pt`, at score
-  cut-off 0.90. Woody line F1 0.722 at 10 m.
+From 2026-12-08 every result includes line non-maximum suppression, because
+the model draws a second line on many hedges (see "The model draws a second
+line on many hedges" in `docs/lesson_learned.md`). `exps/make_nms_runs.py`
+writes the NMS runs and `exps/paper_tables.py` scores them; its output,
+`pdok_dataset3_polylines/paper_tables_nms.txt`, holds every number of the
+paper.
+
+- Hedges: exp 9, `9.pt`, after NMS at score cut-off 0.95. Hedge F1 0.710 at
+  10 m (P 0.786, R 0.647), self-overlap 0.034, drawn length 0.83 times the
+  labels. At t=0.90: F1 0.704, drawn length 1.04 times the labels.
+- Woody lines, hedges and tree rows as one class: exp 10, `10.pt`, after NMS
+  at score cut-off 0.90. Woody line F1 0.703 at 10 m.
+
+The tables below are without NMS, as measured before 2026-12-08.
 
 A new run has to beat these by 0.02 F1 to count. A new random start alone
 moves F1 by about 0.01 (see "How big a gap has to be before it counts" in
@@ -154,6 +165,11 @@ In the order suggested:
    docstring, and in the talk (the exp 4 slide says the score is being fixed).
    Hedge and woody line scores are not affected: every val crop but one has a
    hedge.
+
+1. **Bring the talk to the NMS numbers.** `presentation/presentation.md`
+   still quotes the numbers without NMS (hedge F1 0.721 and so on). Change
+   them to those of `exps/paper_tables.py` and say that duplicate lines are
+   removed.
 
 1. **Null model per crowding bucket for exp 10.** Its woody recall barely
    falls on crowded crops, which would say part of the crowding problem is

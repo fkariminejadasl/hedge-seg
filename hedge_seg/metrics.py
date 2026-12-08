@@ -11,6 +11,23 @@ buffered_length_pr (use this one)
     partly right, and a hedge that GT stored as several overlapping lines is
     not penalised.
 
+buffered_length_redundancy (report it next to buffered_length_pr)
+    redundancy = (matched predicted length - matched GT length)
+                 / matched predicted length
+    The redundancy of Wiedemann et al. (1998). 0 when every hedge is drawn
+    once. A line folded back over a hedge, or two lines on one hedge, give
+    0.5. buffered_length_pr cannot see this: the folded length lies on a
+    hedge, so it counts as precise. But a line that stops in the middle of a
+    hedge leaves up to r of label matched beyond its end with no predicted
+    length, which pushes the value down; many short lines make it negative.
+    Read it next to the number of lines per image, or use self_overlap.
+
+self_overlap
+    share of the drawn length that lies within r of other drawn length:
+    another line, or the same line more than min_gap along it, which is how
+    a fold shows. Needs no labels; the labels scored the same way give the
+    value that junctions and hedges running close together produce.
+
 matched_pr (do not use)
     Pairs one prediction with one GT line by Hungarian matching under a chamfer
     distance threshold, the way a box detector matches by IoU. Two ordinary
@@ -116,6 +133,87 @@ def buffered_length_pr(pred_polylines, gt_polylines, radius_px, step_px=4.0):
         1.0 if precision is None else precision,
         1.0 if recall is None else recall,
     )
+
+
+def _points_and_lengths(polylines, step_px=4.0):
+    """
+    The points of densify, and the line length each point stands for.
+
+    A line of length L resampled to n points gives each point L / n, so the
+    weights of a line sum to its length. Lines shorter than 1e-6 px add
+    nothing.
+    """
+    points, lengths = [], []
+    for polyline in polylines:
+        pts = np.asarray(polyline, dtype=np.float64)
+        if pts.shape[0] < 2:
+            continue
+        seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+        total = seg.sum()
+        if total < 1e-6:
+            continue
+        n = max(2, int(np.ceil(total / step_px)))
+        cum = np.concatenate([[0.0], np.cumsum(seg)])
+        t = np.linspace(0.0, total, n)
+        points.append(np.stack([np.interp(t, cum, pts[:, k]) for k in (0, 1)], 1))
+        lengths.append(np.full(n, total / n))
+    if not points:
+        return np.zeros((0, 2)), np.zeros(0)
+    return np.concatenate(points), np.concatenate(lengths)
+
+
+def buffered_length_redundancy(pred_polylines, gt_polylines, radius_px, step_px=4.0):
+    """
+    Redundancy of Wiedemann et al. (1998) for one image.
+
+    (matched predicted length - matched GT length) / matched predicted length,
+    where matched means within radius_px of the other side, as in
+    buffered_length_pr. Returns None when no predicted length is matched, so
+    such an image is left out of the average rather than scored 0.
+    """
+    pred_pts, pred_len = _points_and_lengths(pred_polylines, step_px)
+    gt_pts, gt_len = _points_and_lengths(gt_polylines, step_px)
+    if len(pred_pts) == 0 or len(gt_pts) == 0:
+        return None
+    d_pred, _ = cKDTree(gt_pts).query(pred_pts)
+    matched_pred = pred_len[d_pred <= radius_px].sum()
+    if matched_pred <= 0:
+        return None
+    d_gt, _ = cKDTree(pred_pts).query(gt_pts)
+    matched_gt = gt_len[d_gt <= radius_px].sum()
+    return float((matched_pred - matched_gt) / matched_pred)
+
+
+def self_overlap(polylines, radius_px, min_gap_px=None, step_px=4.0):
+    """
+    Share of the total length of polylines within radius_px of another part of
+    the same set: another line, or the same line more than min_gap_px away
+    along its arc (default 3 * radius_px), so a line folded back on itself
+    counts and its own neighbouring points do not. Returns None for an image
+    with no length.
+    """
+    if min_gap_px is None:
+        min_gap_px = 3.0 * radius_px
+    points, lengths, line_ids, arc = [], [], [], []
+    for i, polyline in enumerate(polylines):
+        pts, w = _points_and_lengths([polyline], step_px)
+        if len(pts) == 0:
+            continue
+        points.append(pts)
+        lengths.append(w)
+        line_ids.append(np.full(len(pts), i))
+        arc.append(np.cumsum(w) - w)
+    if not points:
+        return None
+    points, lengths = np.concatenate(points), np.concatenate(lengths)
+    line_ids, arc = np.concatenate(line_ids), np.concatenate(arc)
+    overlapping = np.zeros(len(points), dtype=bool)
+    for k, nbrs in enumerate(cKDTree(points).query_ball_point(points, radius_px)):
+        nbrs = np.asarray(nbrs)
+        other_line = line_ids[nbrs] != line_ids[k]
+        far_along = np.abs(arc[nbrs] - arc[k]) > min_gap_px
+        overlapping[k] = np.any(other_line | far_along)
+    return float(lengths[overlapping].sum() / lengths.sum())
 
 
 def chamfer_distance(polyline_a, polyline_b):

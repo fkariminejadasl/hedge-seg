@@ -153,6 +153,10 @@ Scoring:
 - `exps/paper_figure_overview.py`: panel (a) of the paper's overview figure: for the crop `pos_012092`, the Top10NL hedges in a 1 km window with the sampled point and the crop, the crop with its clipped hedges, and the 20-point targets. Writes the JPEG into the paper repository.
 - `exps/paper_figure_qualitative.py`: the qualitative figure of the paper: labels, thinned mask and exp 9 on four val crops picked by rule (median F1 overall, among crowded crops and among campsites, and the top tree row crop). Writes the JPEG into the paper repository.
 - `exps/probe_inference_speed.py`: inference time per crop of exp 9 and of the thinned-mask baseline (UNet forward pass on the GPU, then thinning and tracing on one CPU process), on the same GPU and val crops. For the paper's supplementary material.
+- `exps/probe_redundancy.py`: how much of the drawn length is drawn twice: the redundancy of road extraction (`buffered_length_redundancy`) and the self-overlap of the drawn lines (`self_overlap`, both in `hedge_seg/metrics.py`), for every run of the paper and the thinned-mask baseline.
+- `exps/probe_duplicate_lines.py`: line non-maximum suppression (`line_nms_indices`) and what it does to F1, self-overlap and the drawn length per crop, on exps 9, 11 and 2.
+- `exps/make_nms_runs.py`: writes `<run>_nms` next to each inference run, the same run after line NMS per class, so every probe scores the model as it is now reported.
+- `exps/paper_tables.py`: every number of the paper's tables and analyses on the NMS runs, each run at its own best cut-off, in one run; output kept as `pdok_dataset3_polylines/paper_tables_nms.txt`.
 - `exps/probe_f1_gap_bootstrap.py`: how much an F1 gap between two runs moves only because of which crops are in the val set.
 - `exps/probe_recall_null_model.py`: how much of the recall is luck from drawing many lines. It scores each crop's lines against another crop's labels.
 - `exps/probe_score_quality.py`: what the confidence score ranks by, correctness or straightness.
