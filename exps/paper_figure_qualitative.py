@@ -2,38 +2,38 @@
 Qualitative figure of the paper: labels, thinned mask and exp 9 on the same
 val crops.
 
-The four columns are picked by rule, not by eye, so the figure shows the usual
-case rather than the best one:
+The four columns are picked by rule, not by eye: in each group, the crop at
+the `percentile`-th percentile of exp 9's F1 at 10 m (75 since 2026-12-09, so
+better than typical but not the best):
 
-- typical: the crop whose exp 9 F1 at 10 m is closest to the median of all
-  val crops
-- crowded: the same rule among crops with 7 or more labelled hedges
-- tree row: the first crop of the list written by
-  exps/probe_treeline_overlap.py, the most unmatched length on a tree row
-- campsite: the median rule among the campsite crops of
-  exps/probe_recreation_crops.py
+- rural: all crops outside campsites
+- bent hedges: rural crops with a label of straightness under `bent_below`
+- crowded: crops with 7 or more labelled hedges
+- campsite: the campsite crops of exps/probe_recreation_crops.py
 
 Rows: the Top10NL labels, the thinned UNet mask at the best setting of
-exps/probe_semseg_baseline.py, and exp 9 at t=0.90. The F1 at 10 m of each
-crop is printed in its panel. Writes a JPEG into the paper repository.
+exps/probe_semseg_baseline.py, and exp 9 after line NMS at t=0.95. The F1 at
+10 m of each crop is printed in its panel. Writes a JPEG into the paper
+repository. exps/figure_exp9_vs_exp11.py uses the same rule.
 
-    PYTHONPATH=. /home/fatemeh/miniconda3/envs/hedge/bin/python \\
+    PYTHONPATH=. /home/fatemeh/miniconda3/envs/hedge/bin/python \
         exps/paper_figure_qualitative.py
 
-Crops chosen (2026-12-08, exp 9 after line NMS at t=0.95), F1 at 10 m of the
-thinned mask and of exp 9:
+Crops chosen (2026-12-09, 75th percentile), F1 at 10 m of the thinned mask
+and of exp 9:
 
-- typical pos_023580: 1 labelled line, mask 33 lines F1 0.00, exp 9 2 lines
-  F1 0.69
-- crowded pos_020385: 9 labelled, mask 56 lines F1 0.49, exp 9 5 lines F1
-  0.49
-- tree row pos_027152: 3 labelled, mask 37 lines F1 0.50, exp 9 3 lines F1
-  0.38
-- campsite pos_015370: 3 labelled, mask 26 lines F1 0.59, exp 9 2 lines F1
-  0.55
+- rural pos_007606: 1 labelled line, mask 7 lines F1 0.36, exp 9 2 lines
+  F1 0.88
+- bent hedges pos_027617: 2 labelled, mask 20 lines F1 0.61, exp 9 1 line
+  F1 0.73
+- crowded pos_006471: 8 labelled, mask 31 lines F1 0.73, exp 9 5 lines F1
+  0.64
+- campsite pos_015507: 6 labelled, mask 35 lines F1 0.45, exp 9 6 lines F1
+  0.72
 
-The 2026-12-07 version, on exp 9 without NMS at t=0.90, chose pos_012092,
-pos_006763, pos_012833 and pos_028656.
+Earlier versions used the median crop of each group and a tree row column:
+on 2026-12-08 (after NMS) pos_023580, pos_020385, pos_027152, pos_015370; on
+2026-12-07 (without NMS) pos_012092, pos_006763, pos_012833, pos_028656.
 """
 
 import sys
@@ -52,7 +52,12 @@ sys.path.insert(0, str(ROOT / "exps"))
 
 from probe_polyline_pr import load_run, score  # noqa: E402
 
-from hedge_seg.metrics import buffered_length_pr, f1, meters_to_px  # noqa: E402
+from hedge_seg.metrics import (  # noqa: E402
+    buffered_length_pr,
+    f1,
+    meters_to_px,
+    straightness,
+)
 from hedge_seg.paths import DATA_ROOT  # noqa: E402
 from hedge_seg.visualization import CLASS_COLORS  # noqa: E402
 
@@ -61,23 +66,35 @@ def crop_f1(precision, recall):
     return f1(precision, recall) if precision + recall > 0 else 0.0
 
 
-def closest_to_median(rows):
+def at_percentile(rows, q, taken):
+    """The crop whose F1 is closest to the q-th percentile of rows, not taken."""
     values = np.array([r["f1"] for r in rows])
-    return rows[int(np.argmin(np.abs(values - np.median(values))))]["stem"]
+    target = np.percentile(values, q)
+    for i in np.argsort(np.abs(values - target), kind="stable"):
+        if rows[i]["stem"] not in taken:
+            return rows[i]["stem"]
+    raise ValueError("no crop left")
+
+
+def add_bent(rows, items, cfg):
+    """Mark the crops whose labels hold a clearly bent hedge."""
+    for r in rows:
+        gt = items[r["stem"]]["gt"]
+        r["bent"] = any(straightness(g) < cfg["bent_below"] for g in gt)
 
 
 def pick_crops(rows, cfg):
-    by_stem = {r["stem"]: r for r in rows}
+    """One crop per group, at the q-th percentile of our F1 in that group."""
     camps = set(Path(cfg["campsite_stems"]).read_text().split())
-    tree_ids = Path(cfg["treeline_ids"]).read_text().split()
-    tree = next(f"pos_{int(i):06d}" for i in tree_ids if f"pos_{int(i):06d}" in by_stem)
-    picks = {
-        "Typical": closest_to_median(rows),
-        "Crowded": closest_to_median([r for r in rows if r["n_gt"] >= 7]),
-        "Tree row": tree,
-        "Campsite": closest_to_median([r for r in rows if r["stem"] in camps]),
+    groups = {
+        "Rural": [r for r in rows if r["stem"] not in camps],
+        "Bent hedges": [r for r in rows if r["bent"] and r["stem"] not in camps],
+        "Crowded": [r for r in rows if r["n_gt"] >= 7],
+        "Campsite": [r for r in rows if r["stem"] in camps],
     }
-    assert len(set(picks.values())) == len(picks), picks
+    picks = {}
+    for name, group in groups.items():
+        picks[name] = at_percentile(group, cfg["percentile"], set(picks.values()))
     return picks
 
 
@@ -93,6 +110,7 @@ def main(cfg):
     rows = score(items.values(), score_thresh=cfg["thresh"])
     for r in rows:
         r["f1"] = crop_f1(r["p10"], r["r10"])
+    add_bent(rows, items, cfg)
     picks = pick_crops(rows, cfg)
     by_stem = {r["stem"]: r for r in rows}
 
@@ -156,7 +174,10 @@ if __name__ == "__main__":
         mask_lines_dir=root / "inference/semseg4_val/lines",
         mask_setting="t0.1_m0",  # best of exps/probe_semseg_baseline.py
         campsite_stems=root / "recreation_crops_val_cluster.txt",
-        treeline_ids=root / "treeline_crops_exp9_nms.txt",
+        # One crop per group at this percentile of our F1: better than typical,
+        # not the single best. Bent: a label with straightness under bent_below.
+        percentile=75,
+        bent_below=0.85,
         out_path=Path("/home/fatemeh/dev/hedge-geom-paper/fig/qualitative.jpg"),
         figsize=(7.0, 5.5),  # inches; the ICCV text width is about 6.9
         dpi=300,

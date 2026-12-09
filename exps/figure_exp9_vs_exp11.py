@@ -11,13 +11,12 @@ folds back on itself shows.
     PYTHONPATH=. /home/fatemeh/miniconda3/envs/hedge/bin/python \\
         exps/figure_exp9_vs_exp11.py
 
-Seen (2026-12-08, after line NMS, exp 9 at t=0.95 and exp 11 at t=0.90, on
-the crops the qualitative figure picks from the NMS run): exp 11 zigzags and
-runs back and forth over the same hedge on the crowded crop pos_020385 and
-the campsite crop pos_015370. Per crop F1 at 10 m, exp 9 against exp 11:
-0.69 / 0.86, 0.49 / 0.44, 0.38 / 0.71, 0.55 / 0.39. Before NMS, on the
-earlier crops, the folds showed most on the tree row crop pos_012833. Writes
-the paper's supplementary figure, fig/box_loss.jpg.
+Seen (2026-12-09, after line NMS, exp 9 at t=0.95 and exp 11 at t=0.90, on
+the crops of the qualitative figure, 75th percentile rule): exp 11 zigzags
+and runs back and forth over the same hedge on pos_007606, pos_027617 and
+pos_006471. Per crop F1 at 10 m, exp 9 against exp 11: 0.88 / 0.86,
+0.73 / 0.64, 0.64 / 0.71, 0.72 / 0.82. Writes the paper's supplementary
+figure, fig/box_loss.jpg.
 """
 
 import sys
@@ -34,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "exps"))
 
-from paper_figure_qualitative import crop_f1, pick_crops  # noqa: E402
+from paper_figure_qualitative import add_bent, crop_f1, pick_crops  # noqa: E402
 from probe_polyline_pr import load_run, score  # noqa: E402
 
 from hedge_seg.paths import DATA_ROOT  # noqa: E402
@@ -52,7 +51,9 @@ def main(cfg):
             r["f1"] = crop_f1(r["p10"], r["r10"])
         rows_by_name[name] = {r["stem"]: r for r in rows}
     first = next(iter(runs))
-    picks = pick_crops(list(rows_by_name[first].values()), cfg)
+    first_rows = list(rows_by_name[first].values())
+    add_bent(first_rows, by_name[first], cfg)
+    picks = pick_crops(first_rows, cfg)
 
     color = CLASS_COLORS[0]
     names = ["Labels (Top10NL)"] + list(runs)
@@ -106,7 +107,8 @@ if __name__ == "__main__":
         image_dir=DATA_ROOT / "pdok_dataset3/images",
         # The crop rule of exps/paper_figure_qualitative.py, on the first run.
         campsite_stems=root / "recreation_crops_val_cluster.txt",
-        treeline_ids=root / "treeline_crops_exp9_nms.txt",
+        percentile=75,
+        bent_below=0.85,
         out_path=Path("/home/fatemeh/dev/hedge-geom-paper/fig/box_loss.jpg"),
         figsize=(7.0, 5.5),  # inches; the ICCV text width is about 6.9
         dpi=300,
